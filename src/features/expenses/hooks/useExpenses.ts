@@ -20,6 +20,7 @@ import {
   getPreviousMonth,
   getNextMonth,
 } from '../../../lib/dateUtils';
+import { restoreItemToList } from '../../../lib/undo';
 
 export function useExpenses(
   repo: ExpenseRepository = defaultRepo,
@@ -73,17 +74,24 @@ export function useExpenses(
     }
   };
 
-  const deleteExpense = async (id: string): Promise<void> => {
+  const deleteExpense = async (id: string): Promise<Expense | null> => {
+    const target = expenses.find((e) => e.id === id) || null;
     const previous = [...expenses];
     setExpenses((prev) => prev.filter((e) => e.id !== id));
 
     try {
       await repo.deleteExpense(id);
+      return target;
     } catch (err) {
       console.error('Failed to delete expense:', err);
       setExpenses(previous);
-      throw err;
+      return null;
     }
+  };
+
+  const restoreExpense = async (expense: Expense): Promise<void> => {
+    await repo.saveExpense(expense);
+    setExpenses((prev) => restoreItemToList(prev, expense));
   };
 
   const updateSettings = async (newSettings: ExpenseSettings): Promise<void> => {
@@ -160,6 +168,7 @@ export function useExpenses(
     today,
     addExpense,
     deleteExpense,
+    restoreExpense,
     updateSettings,
     refreshExpenses: loadData,
   };

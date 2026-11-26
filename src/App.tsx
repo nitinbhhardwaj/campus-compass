@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { useTasks } from './features/tasks/hooks/useTasks';
 import { TodayHeader } from './features/tasks/components/TodayHeader';
@@ -27,6 +27,7 @@ import { PrivacyPolicy } from './pages/PrivacyPolicy';
 import { TermsOfService } from './pages/TermsOfService';
 import { NotFound } from './pages/NotFound';
 import { Footer } from './components/Footer';
+import { UndoToast } from './components/UndoToast';
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
@@ -47,6 +48,7 @@ export default function App() {
     updateTask,
     toggleTask,
     deleteTask,
+    restoreTask,
   } = useTasks();
 
   const {
@@ -57,6 +59,7 @@ export default function App() {
     todayEntries: todayProteinEntries,
     addEntry: addProteinEntry,
     deleteEntry: deleteProteinEntry,
+    restoreEntry: restoreProteinEntry,
     updateSettings: updateProteinSettings,
     isLoading: isProteinLoading,
     error: proteinError,
@@ -76,6 +79,7 @@ export default function App() {
     monthExpenses,
     addExpense,
     deleteExpense,
+    restoreExpense,
     updateSettings: updateExpenseSettings,
     isLoading: isExpensesLoading,
     error: expenseError,
@@ -128,6 +132,61 @@ export default function App() {
   const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
   const [isProteinSettingsOpen, setIsProteinSettingsOpen] = useState(false);
   const [isExpenseSettingsOpen, setIsExpenseSettingsOpen] = useState(false);
+
+  interface ActiveUndo {
+    message: string;
+    onUndo: () => Promise<void>;
+  }
+  const [activeUndo, setActiveUndo] = useState<ActiveUndo | null>(null);
+  const undoTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const triggerUndo = (message: string, onUndo: () => Promise<void>) => {
+    if (undoTimeoutRef.current) {
+      clearTimeout(undoTimeoutRef.current);
+    }
+    setActiveUndo({ message, onUndo });
+    undoTimeoutRef.current = setTimeout(() => {
+      setActiveUndo(null);
+    }, 6000);
+  };
+
+  const handleUndo = async () => {
+    if (activeUndo) {
+      if (undoTimeoutRef.current) {
+        clearTimeout(undoTimeoutRef.current);
+      }
+      const fn = activeUndo.onUndo;
+      setActiveUndo(null);
+      await fn();
+    }
+  };
+
+  const handleDeleteTask = async (id: string) => {
+    const deleted = await deleteTask(id);
+    if (deleted) {
+      triggerUndo(`Deleted task "${deleted.title}"`, async () => {
+        await restoreTask(deleted);
+      });
+    }
+  };
+
+  const handleDeleteProteinEntry = async (id: string) => {
+    const deleted = await deleteProteinEntry(id);
+    if (deleted) {
+      triggerUndo(`Deleted ${deleted.label} (${deleted.grams}g)`, async () => {
+        await restoreProteinEntry(deleted);
+      });
+    }
+  };
+
+  const handleDeleteExpense = async (id: string) => {
+    const deleted = await deleteExpense(id);
+    if (deleted) {
+      triggerUndo(`Deleted expense "${deleted.note}"`, async () => {
+        await restoreExpense(deleted);
+      });
+    }
+  };
 
   const handleOpenAddTaskModal = () => {
     setTaskToEdit(null);
@@ -279,7 +338,7 @@ export default function App() {
                     onClearCategoryFilter={() => setCategoryFilter('all')}
                     onToggle={toggleTask}
                     onEdit={handleOpenEditTaskModal}
-                    onDelete={deleteTask}
+                    onDelete={handleDeleteTask}
                     onOpenAddModal={handleOpenAddTaskModal}
                   />
                 </section>
@@ -303,9 +362,7 @@ export default function App() {
                     onAddEntry={async (dto) => {
                       await addProteinEntry(dto);
                     }}
-                    onDeleteEntry={async (id) => {
-                      await deleteProteinEntry(id);
-                    }}
+                    onDeleteEntry={handleDeleteProteinEntry}
                     onOpenSettings={() => setIsProteinSettingsOpen(true)}
                   />
 
@@ -324,9 +381,7 @@ export default function App() {
                     onAddExpense={async (dto) => {
                       await addExpense(dto);
                     }}
-                    onDeleteExpense={async (id) => {
-                      await deleteExpense(id);
-                    }}
+                    onDeleteExpense={handleDeleteExpense}
                     onPreviousMonth={goToPreviousMonth}
                     onNextMonth={goToNextMonth}
                     onOpenSettings={() => setIsExpenseSettingsOpen(true)}
@@ -415,6 +470,20 @@ export default function App() {
         settings={assistantSettings}
         onSaveSettings={updateAssistantSettings}
       />
+
+      {/* Undo Notification Bar for immediate deletions */}
+      {activeUndo && (
+        <UndoToast
+          message={activeUndo.message}
+          onUndo={handleUndo}
+          onDismiss={() => {
+            if (undoTimeoutRef.current) {
+              clearTimeout(undoTimeoutRef.current);
+            }
+            setActiveUndo(null);
+          }}
+        />
+      )}
     </>
   );
 }

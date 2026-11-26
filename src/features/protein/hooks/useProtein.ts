@@ -9,6 +9,7 @@ import {
   entriesForDate,
 } from '../logic/proteinLogic';
 import { formatLocalDate } from '../../../lib/dateUtils';
+import { restoreItemToList } from '../../../lib/undo';
 
 export function useProtein(
   repo: ProteinRepository = defaultRepo,
@@ -62,19 +63,26 @@ export function useProtein(
     }
   };
 
-  const deleteEntry = async (id: string): Promise<void> => {
+  const deleteEntry = async (id: string): Promise<ProteinEntry | null> => {
+    const target = entries.find((e) => e.id === id) || null;
     const previous = [...entries];
     // Optimistic UI update
     setEntries((prev) => prev.filter((e) => e.id !== id));
 
     try {
       await repo.deleteEntry(id);
+      return target;
     } catch (err) {
       console.error('Failed to delete protein entry:', err);
       // Rollback on failure
       setEntries(previous);
-      throw err;
+      return null;
     }
+  };
+
+  const restoreEntry = async (entry: ProteinEntry): Promise<void> => {
+    await repo.saveEntry(entry);
+    setEntries((prev) => restoreItemToList(prev, entry));
   };
 
   const updateSettings = async (newSettings: ProteinSettings): Promise<void> => {
@@ -119,6 +127,7 @@ export function useProtein(
     today,
     addEntry,
     deleteEntry,
+    restoreEntry,
     updateSettings,
     refreshProtein: loadData,
   };

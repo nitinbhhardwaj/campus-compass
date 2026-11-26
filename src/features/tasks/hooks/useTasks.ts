@@ -13,6 +13,7 @@ import {
 } from '../logic/taskLogic';
 import { formatLocalDate, getWeekRange } from '../../../lib/dateUtils';
 import { CategoryFilterType } from '../components/CategoryFilter';
+import { restoreItemToList } from '../../../lib/undo';
 
 export function useTasks(
   repo: TaskRepository = defaultRepo,
@@ -94,18 +95,26 @@ export function useTasks(
     }
   };
 
-  const deleteTask = async (taskId: string): Promise<void> => {
+  const deleteTask = async (taskId: string): Promise<Task | null> => {
+    const target = tasks.find((t) => t.id === taskId) || null;
     const previous = [...tasks];
     // Optimistic UI update
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
 
     try {
       await repo.deleteTask(taskId);
+      return target;
     } catch (err) {
       console.error('Failed to delete task:', err);
       // Rollback on failure
       setTasks(previous);
+      return null;
     }
+  };
+
+  const restoreTask = async (task: Task): Promise<void> => {
+    await repo.saveTask(task);
+    setTasks((prev) => restoreItemToList(prev, task));
   };
 
   // Pure derived list of all tasks relevant for today (unfiltered by category)
@@ -173,6 +182,7 @@ export function useTasks(
     updateTask,
     toggleTask,
     deleteTask,
+    restoreTask,
     refreshTasks: loadTasks,
   };
 }
