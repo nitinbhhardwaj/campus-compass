@@ -51,6 +51,11 @@ export const WeeklySummaryCard: React.FC<WeeklySummaryCardProps> = ({
             font: '600 12px "Hanken Grotesk", sans-serif',
             cursor: 'pointer',
             padding: '4px 8px',
+            minHeight: '44px',
+            minWidth: '44px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
           aria-expanded={isExpanded}
           aria-label={isExpanded ? 'Hide weekly breakdown' : 'Show weekly breakdown'}

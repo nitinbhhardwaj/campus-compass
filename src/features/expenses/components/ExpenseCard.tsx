@@ -61,10 +61,14 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
               background: 'var(--surface)',
               color: 'var(--ink)',
               borderRadius: '4px',
-              width: '32px',
-              height: '32px',
+              width: '44px',
+              height: '44px',
               cursor: 'pointer',
               fontWeight: 'bold',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '18px',
             }}
           >
             ‹
@@ -78,10 +82,14 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
               background: 'var(--surface)',
               color: 'var(--ink)',
               borderRadius: '4px',
-              width: '32px',
-              height: '32px',
+              width: '44px',
+              height: '44px',
               cursor: 'pointer',
               fontWeight: 'bold',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '18px',
             }}
           >
             ›
@@ -97,6 +105,11 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
               font: '600 13px "Hanken Grotesk", sans-serif',
               cursor: 'pointer',
               marginLeft: '4px',
+              minHeight: '44px',
+              minWidth: '44px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             Settings
@@ -165,6 +178,9 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
             color: 'var(--ink)',
             font: '600 13px "Hanken Grotesk", sans-serif',
             cursor: 'pointer',
+            minHeight: '44px',
+            display: 'inline-flex',
+            alignItems: 'center',
           }}
           aria-expanded={isHistoryOpen}
         >
@@ -208,6 +224,11 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
                     cursor: 'pointer',
                     fontSize: '18px',
                     lineHeight: 1,
+                    width: '44px',
+                    height: '44px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
                   ×

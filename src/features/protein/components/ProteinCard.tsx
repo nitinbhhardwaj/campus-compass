@@ -64,6 +64,11 @@ export const ProteinCard: React.FC<ProteinCardProps> = ({
             font: '600 13px "Hanken Grotesk", sans-serif',
             cursor: 'pointer',
             padding: '4px 8px',
+            minHeight: '44px',
+            minWidth: '44px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
           Settings
@@ -120,7 +125,10 @@ export const ProteinCard: React.FC<ProteinCardProps> = ({
                 cursor: 'pointer',
                 background: isActive ? 'var(--ink)' : 'transparent',
                 color: isActive ? 'var(--paper)' : 'var(--ink)',
-                minHeight: '32px',
+                minHeight: '44px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 transition: 'background-color 0.15s ease, color 0.15s ease',
               }}
             >
@@ -157,7 +165,10 @@ export const ProteinCard: React.FC<ProteinCardProps> = ({
               color: 'var(--ink)',
               font: '600 13px "Hanken Grotesk", sans-serif',
               cursor: 'pointer',
-              padding: '4px 6px',
+              padding: '4px 8px',
+              minHeight: '44px',
+              display: 'inline-flex',
+              alignItems: 'center',
             }}
           >
             {showCustom ? 'Close' : '+ Custom'}
@@ -171,7 +182,10 @@ export const ProteinCard: React.FC<ProteinCardProps> = ({
               color: 'var(--ink)',
               font: '600 13px "Hanken Grotesk", sans-serif',
               cursor: 'pointer',
-              padding: '4px 6px',
+              padding: '4px 8px',
+              minHeight: '44px',
+              display: 'inline-flex',
+              alignItems: 'center',
             }}
             aria-expanded={isLogOpen}
           >
@@ -218,7 +232,7 @@ export const ProteinCard: React.FC<ProteinCardProps> = ({
           <button
             type="submit"
             className="chip active"
-            style={{ minHeight: '38px', padding: '0 12px', fontSize: '13px' }}
+            style={{ minHeight: '44px', padding: '0 14px', fontSize: '13px' }}
           >
             Add
           </button>
@@ -243,6 +257,11 @@ export const ProteinCard: React.FC<ProteinCardProps> = ({
                     cursor: 'pointer',
                     fontSize: '18px',
                     lineHeight: 1,
+                    width: '44px',
+                    height: '44px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
                   ×

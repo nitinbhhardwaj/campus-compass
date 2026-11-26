@@ -40,31 +40,31 @@ export const Footer: React.FC<FooterProps> = ({ onClearAllData }) => {
           gap: '16px',
         }}
       >
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
           <Link
             to="/"
-            style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600 }}
+            style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600, minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 8px' }}
           >
             Dashboard
           </Link>
           <span>•</span>
           <Link
             to="/privacy"
-            style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600 }}
+            style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600, minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 8px' }}
           >
             Privacy Policy
           </Link>
           <span>•</span>
           <Link
             to="/terms"
-            style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600 }}
+            style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600, minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 8px' }}
           >
             Terms of Service
           </Link>
           <span>•</span>
           <a
             href={`mailto:${contactEmail}`}
-            style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600 }}
+            style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600, minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 8px' }}
           >
             {contactEmail}
           </a>
