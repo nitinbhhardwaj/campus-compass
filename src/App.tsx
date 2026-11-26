@@ -28,6 +28,7 @@ import { TermsOfService } from './pages/TermsOfService';
 import { NotFound } from './pages/NotFound';
 import { Footer } from './components/Footer';
 import { UndoToast } from './components/UndoToast';
+import { FirstRunPanel } from './components/FirstRunPanel';
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
@@ -52,6 +53,7 @@ export default function App() {
   } = useTasks();
 
   const {
+    entries: proteinEntries,
     settings: proteinSettings,
     totalGrams: proteinTotal,
     remainingGrams: proteinRemaining,
@@ -66,6 +68,7 @@ export default function App() {
   } = useProtein(undefined, today);
 
   const {
+    expenses: allExpenses,
     settings: expenseSettings,
     selectedMonth,
     goToPreviousMonth,
@@ -257,13 +260,16 @@ export default function App() {
     });
   }, [today]);
 
+  const isFirstRun = !isLoading && tasks.length === 0 && proteinEntries.length === 0 && allExpenses.length === 0;
+
   const headline = useMemo(() => {
+    if (isFirstRun) return "Nothing scheduled yet for today.";
     const count = suggestions.length;
     if (count === 0) return "You’re completely on track today.";
     if (count === 1) return "One thing can’t wait today.";
     if (count === 2) return "Two things can’t wait today.";
     return `${count} things can’t wait today.`;
-  }, [suggestions.length]);
+  }, [isFirstRun, suggestions.length]);
 
   return (
     <>
@@ -303,91 +309,102 @@ export default function App() {
                 </div>
               )}
 
-              {/* Highlighter Notes for Suggestions */}
-              <SuggestionsCard suggestions={suggestions} />
+              {/* First-Run Experience Panel or Main Dashboard */}
+              {isFirstRun ? (
+                <FirstRunPanel
+                  onAddTask={handleOpenAddTaskModal}
+                  onSetProteinGoal={() => setIsProteinSettingsOpen(true)}
+                  onSetMonthlyBudget={() => setIsExpenseSettingsOpen(true)}
+                />
+              ) : (
+                <>
+                  {/* Highlighter Notes for Suggestions */}
+                  <SuggestionsCard suggestions={suggestions} />
 
-              {/* Responsive Grid matching spec */}
-              <div className="dashboard-grid">
-                {/* Left Column: Your day rail */}
-                <section aria-labelledby="day">
-                  <TodayHeader
-                    today={today}
-                    totalTasks={stats.total}
-                    completedTasks={stats.completed}
-                    overdueCount={stats.overdueCount}
-                    completionPercentage={stats.percentage}
-                    onOpenAddModal={handleOpenAddTaskModal}
-                  />
+                  {/* Responsive Grid matching spec */}
+                  <div className="dashboard-grid">
+                    {/* Left Column: Your day rail */}
+                    <section aria-labelledby="day">
+                      <TodayHeader
+                        today={today}
+                        totalTasks={stats.total}
+                        completedTasks={stats.completed}
+                        overdueCount={stats.overdueCount}
+                        completionPercentage={stats.percentage}
+                        onOpenAddModal={handleOpenAddTaskModal}
+                      />
 
-                  <WeeklySummaryCard
-                    summary={weeklySummary}
-                    weekStart={weekRange.startDate}
-                    weekEnd={weekRange.endDate}
-                  />
+                      <WeeklySummaryCard
+                        summary={weeklySummary}
+                        weekStart={weekRange.startDate}
+                        weekEnd={weekRange.endDate}
+                      />
 
-                  <CategoryFilter
-                    selected={categoryFilter}
-                    onChange={setCategoryFilter}
-                    categoryCounts={categoryCounts}
-                  />
+                      <CategoryFilter
+                        selected={categoryFilter}
+                        onChange={setCategoryFilter}
+                        categoryCounts={categoryCounts}
+                      />
 
-                  <TaskList
-                    tasks={filteredTasks}
-                    today={today}
-                    categoryFilter={categoryFilter}
-                    onClearCategoryFilter={() => setCategoryFilter('all')}
-                    onToggle={toggleTask}
-                    onEdit={handleOpenEditTaskModal}
-                    onDelete={handleDeleteTask}
-                    onOpenAddModal={handleOpenAddTaskModal}
-                  />
-                </section>
+                      <TaskList
+                        tasks={filteredTasks}
+                        today={today}
+                        categoryFilter={categoryFilter}
+                        onClearCategoryFilter={() => setCategoryFilter('all')}
+                        onToggle={toggleTask}
+                        onEdit={handleOpenEditTaskModal}
+                        onDelete={handleDeleteTask}
+                        onOpenAddModal={handleOpenAddTaskModal}
+                      />
+                    </section>
 
-                {/* Right Column: Side cards (Protein bottle & Expense ledger) */}
-                <div className="side">
-                  <ProteinCard
-                    today={today}
-                    totalGrams={proteinTotal}
-                    goalGrams={proteinSettings.goalGrams}
-                    remainingGrams={proteinRemaining}
-                    progress={proteinProgress}
-                    todayEntries={todayProteinEntries}
-                    dietPreference={proteinSettings.dietPreference}
-                    onUpdateDietPreference={async (diet) => {
-                      await updateProteinSettings({
-                        ...proteinSettings,
-                        dietPreference: diet,
-                      });
-                    }}
-                    onAddEntry={async (dto) => {
-                      await addProteinEntry(dto);
-                    }}
-                    onDeleteEntry={handleDeleteProteinEntry}
-                    onOpenSettings={() => setIsProteinSettingsOpen(true)}
-                  />
+                    {/* Right Column: Side cards (Protein bottle & Expense ledger) */}
+                    <div className="side">
+                      <ProteinCard
+                        today={today}
+                        totalGrams={proteinTotal}
+                        goalGrams={proteinSettings.goalGrams}
+                        remainingGrams={proteinRemaining}
+                        progress={proteinProgress}
+                        todayEntries={todayProteinEntries}
+                        dietPreference={proteinSettings.dietPreference}
+                        onUpdateDietPreference={async (diet) => {
+                          await updateProteinSettings({
+                            ...proteinSettings,
+                            dietPreference: diet,
+                          });
+                        }}
+                        onAddEntry={async (dto) => {
+                          await addProteinEntry(dto);
+                        }}
+                        onDeleteEntry={handleDeleteProteinEntry}
+                        onOpenSettings={() => setIsProteinSettingsOpen(true)}
+                      />
 
-                  <ExpenseCard
-                    selectedMonth={selectedMonth}
-                    selectedMonthDisplay={formatMonthDisplay(selectedMonth)}
-                    totalSpentPaise={totalSpentPaise}
-                    monthlyBudgetPaise={expenseSettings.monthlyBudgetPaise}
-                    remainingBudgetPaise={remainingBudgetPaise}
-                    usedPercent={usedPercent}
-                    status={expenseStatus}
-                    categoryTotals={expenseCategoryTotals}
-                    categoryWarnings={expenseCategoryWarnings}
-                    monthExpenses={monthExpenses}
-                    today={today}
-                    onAddExpense={async (dto) => {
-                      await addExpense(dto);
-                    }}
-                    onDeleteExpense={handleDeleteExpense}
-                    onPreviousMonth={goToPreviousMonth}
-                    onNextMonth={goToNextMonth}
-                    onOpenSettings={() => setIsExpenseSettingsOpen(true)}
-                  />
-                </div>
-              </div>
+                      <ExpenseCard
+                        selectedMonth={selectedMonth}
+                        selectedMonthDisplay={formatMonthDisplay(selectedMonth)}
+                        totalSpentPaise={totalSpentPaise}
+                        monthlyBudgetPaise={expenseSettings.monthlyBudgetPaise}
+                        remainingBudgetPaise={remainingBudgetPaise}
+                        usedPercent={usedPercent}
+                        status={expenseStatus}
+                        categoryTotals={expenseCategoryTotals}
+                        categoryWarnings={expenseCategoryWarnings}
+                        monthExpenses={monthExpenses}
+                        today={today}
+                        onAddExpense={async (dto) => {
+                          await addExpense(dto);
+                        }}
+                        onDeleteExpense={handleDeleteExpense}
+                        onPreviousMonth={goToPreviousMonth}
+                        onNextMonth={goToNextMonth}
+                        onOpenSettings={() => setIsExpenseSettingsOpen(true)}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           }
         />
