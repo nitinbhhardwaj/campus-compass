@@ -11,6 +11,7 @@ import {
   getWeeklySummary,
   computeStreak,
   updateTaskDetails,
+  getLongestStreaks,
 } from './taskLogic';
 
 describe('taskLogic pure functions', () => {
@@ -452,6 +453,69 @@ describe('taskLogic pure functions', () => {
       expect(updated.priority).toBe(2);
       expect(original.title).toBe('Study Algorithms'); // Original not mutated!
       expect(original.priority).toBe(1);
+    });
+  });
+
+  describe('10. getLongestStreaks pure function', () => {
+    it('returns recurring tasks sorted by streak descending and filters out zero streaks', () => {
+      const today = '2026-11-26';
+      const tasks: Task[] = [
+        {
+          id: '1',
+          title: 'Daily Gym',
+          category: 'gym',
+          priority: 2,
+          dueDate: '2026-11-01',
+          recurrence: 'daily',
+          completed: false,
+          completedDates: ['2026-11-24', '2026-11-25', '2026-11-26'],
+          createdAt: '2026-11-01T08:00:00Z',
+        },
+        {
+          id: '2',
+          title: 'Skincare Routine',
+          category: 'skincare',
+          priority: 3,
+          dueDate: '2026-11-01',
+          recurrence: 'daily',
+          completed: false,
+          completedDates: ['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'],
+          createdAt: '2026-11-01T08:00:00Z',
+        },
+        {
+          id: '3',
+          title: 'Non-recurring task',
+          category: 'study',
+          priority: 1,
+          dueDate: '2026-11-26',
+          recurrence: 'none',
+          completed: true,
+          completedDates: ['2026-11-26'],
+          createdAt: '2026-11-26T08:00:00Z',
+        },
+        {
+          id: '4',
+          title: 'Broken streak',
+          category: 'chore',
+          priority: 3,
+          dueDate: '2026-11-01',
+          recurrence: 'daily',
+          completed: false,
+          completedDates: ['2026-11-10'],
+          createdAt: '2026-11-01T08:00:00Z',
+        },
+      ];
+
+      const longest = getLongestStreaks(tasks, today);
+      expect(longest.length).toBe(2);
+      expect(longest[0].title).toBe('Skincare Routine');
+      expect(longest[0].streak).toBe(7);
+      expect(longest[1].title).toBe('Daily Gym');
+      expect(longest[1].streak).toBe(3);
+    });
+
+    it('returns empty array when no tasks have active streaks', () => {
+      expect(getLongestStreaks([], '2026-11-26')).toEqual([]);
     });
   });
 });

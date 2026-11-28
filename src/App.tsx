@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Link } from 'react-router-dom';
 import { useTasks } from './features/tasks/hooks/useTasks';
 import { TodayHeader } from './features/tasks/components/TodayHeader';
 import { TaskList } from './features/tasks/components/TaskList';
@@ -26,6 +26,7 @@ import { executeIntents } from './app/executeIntents';
 import { PrivacyPolicy } from './pages/PrivacyPolicy';
 import { TermsOfService } from './pages/TermsOfService';
 import { NotFound } from './pages/NotFound';
+import { Insights } from './pages/Insights';
 import { Footer } from './components/Footer';
 import { UndoToast } from './components/UndoToast';
 import { FirstRunPanel } from './components/FirstRunPanel';
@@ -283,7 +284,26 @@ export default function App() {
                   <p className="date">{formattedDate}</p>
                   <h1>{headline}</h1>
                 </div>
-                <div className="header-actions">
+                <nav className="header-actions" aria-label="Main navigation">
+                  <Link
+                    to="/"
+                    className="toggle active"
+                    style={{
+                      textDecoration: 'none',
+                      background: 'var(--ink)',
+                      color: 'var(--paper)',
+                    }}
+                    aria-current="page"
+                  >
+                    Today
+                  </Link>
+                  <Link
+                    to="/insights"
+                    className="toggle"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    Insights
+                  </Link>
                   <button
                     className="toggle"
                     id="theme"
@@ -292,7 +312,7 @@ export default function App() {
                   >
                     Theme: {theme}
                   </button>
-                </div>
+                </nav>
               </header>
 
               {/* Global Loading Feedback */}
@@ -406,6 +426,23 @@ export default function App() {
                 </>
               )}
             </div>
+          }
+        />
+        <Route
+          path="/insights"
+          element={
+            <Insights
+              tasks={tasks}
+              proteinEntries={proteinEntries}
+              proteinGoalGrams={proteinSettings.goalGrams}
+              monthExpenses={monthExpenses}
+              monthlyBudgetPaise={expenseSettings.monthlyBudgetPaise}
+              categoryBudgetsPaise={expenseSettings.categoryBudgetsPaise}
+              today={today}
+              weekRange={weekRange}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+            />
           }
         />
         <Route path="/privacy" element={<PrivacyPolicy />} />

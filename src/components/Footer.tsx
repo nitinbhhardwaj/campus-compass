@@ -49,6 +49,13 @@ export const Footer: React.FC<FooterProps> = ({ onClearAllData }) => {
           </Link>
           <span>•</span>
           <Link
+            to="/insights"
+            style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600, minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 8px' }}
+          >
+            Insights
+          </Link>
+          <span>•</span>
+          <Link
             to="/privacy"
             style={{ color: 'var(--ink)', textDecoration: 'none', fontWeight: 600, minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 8px' }}
           >

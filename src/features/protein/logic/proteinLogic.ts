@@ -124,3 +124,50 @@ export function presetsForDiet(
   }
   return [...presets];
 }
+
+export interface DayProteinSummary {
+  date: string;
+  dayLabel: string;
+  totalGrams: number;
+  goalGrams: number;
+  percent: number;
+}
+
+/**
+ * Pure function: Computes daily protein totals against goal for the last 7 calendar days ending on `today`.
+ * Dates are calculated in local calendar time (YYYY-MM-DD).
+ */
+export function getLast7DaysProtein(
+  entries: ProteinEntry[],
+  goalGrams: number,
+  today: string
+): DayProteinSummary[] {
+  const result: DayProteinSummary[] = [];
+  const [year, month, day] = today.split('-').map(Number);
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(year, month - 1, day - i);
+    const yStr = d.getFullYear();
+    const mStr = String(d.getMonth() + 1).padStart(2, '0');
+    const dStr = String(d.getDate()).padStart(2, '0');
+    const dateStr = `${yStr}-${mStr}-${dStr}`;
+
+    const total = totalForDate(entries, dateStr);
+    const percent = goalGrams > 0 ? Math.round((total / goalGrams) * 100) : 0;
+    const dayLabel = d.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+
+    result.push({
+      date: dateStr,
+      dayLabel,
+      totalGrams: total,
+      goalGrams,
+      percent,
+    });
+  }
+
+  return result;
+}

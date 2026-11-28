@@ -9,6 +9,7 @@ import {
   entriesForDate,
   validateProteinSettings,
   presetsForDiet,
+  getLast7DaysProtein,
 } from './proteinLogic';
 
 describe('proteinLogic pure functions', () => {
@@ -183,6 +184,45 @@ describe('proteinLogic pure functions', () => {
       expect(presetsForDiet([], 'veg')).toEqual([]);
       expect(presetsForDiet([], 'egg')).toEqual([]);
       expect(presetsForDiet([], 'non-veg')).toEqual([]);
+    });
+  });
+
+  describe('8. getLast7DaysProtein', () => {
+    const sampleEntries: ProteinEntry[] = [
+      { id: 'p1', date: '2026-11-26', grams: 50, label: 'Shake', createdAt: '2026-11-26T10:00:00Z' },
+      { id: 'p2', date: '2026-11-26', grams: 25, label: 'Eggs', createdAt: '2026-11-26T12:00:00Z' },
+      { id: 'p3', date: '2026-11-25', grams: 60, label: 'Paneer', createdAt: '2026-11-25T14:00:00Z' },
+      { id: 'p4', date: '2026-11-20', grams: 100, label: 'Curd & Soya', createdAt: '2026-11-20T16:00:00Z' },
+      { id: 'pOld', date: '2026-11-10', grams: 80, label: 'Old', createdAt: '2026-11-10T10:00:00Z' },
+    ];
+
+    it('returns 7 consecutive days ending on today', () => {
+      const result = getLast7DaysProtein(sampleEntries, 100, '2026-11-26');
+      expect(result.length).toBe(7);
+      expect(result[0].date).toBe('2026-11-20');
+      expect(result[6].date).toBe('2026-11-26');
+    });
+
+    it('sums grams per date and calculates progress percentages', () => {
+      const result = getLast7DaysProtein(sampleEntries, 100, '2026-11-26');
+      const todaySummary = result.find((d) => d.date === '2026-11-26');
+      expect(todaySummary?.totalGrams).toBe(75);
+      expect(todaySummary?.percent).toBe(75);
+
+      const yesterdaySummary = result.find((d) => d.date === '2026-11-25');
+      expect(yesterdaySummary?.totalGrams).toBe(60);
+      expect(yesterdaySummary?.percent).toBe(60);
+
+      const dayWithNoEntries = result.find((d) => d.date === '2026-11-24');
+      expect(dayWithNoEntries?.totalGrams).toBe(0);
+      expect(dayWithNoEntries?.percent).toBe(0);
+    });
+
+    it('handles month boundaries smoothly when computing past 7 days', () => {
+      const result = getLast7DaysProtein([], 100, '2026-03-03');
+      expect(result.length).toBe(7);
+      expect(result[0].date).toBe('2026-02-25');
+      expect(result[6].date).toBe('2026-03-03');
     });
   });
 });

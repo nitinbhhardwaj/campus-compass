@@ -286,3 +286,27 @@ export function computeStreak(task: Task, today: string): number {
 
   return 0;
 }
+
+export interface TaskStreakSummary {
+  id: string;
+  title: string;
+  category: TaskCategory;
+  streak: number;
+}
+
+/**
+ * Pure function: Finds recurring tasks with active streaks, sorted from longest to shortest streak.
+ */
+export function getLongestStreaks(tasks: Task[], today: string, limit = 5): TaskStreakSummary[] {
+  return tasks
+    .filter((t) => t.recurrence !== 'none')
+    .map((task) => ({
+      id: task.id,
+      title: task.title,
+      category: task.category,
+      streak: computeStreak(task, today),
+    }))
+    .filter((item) => item.streak > 0)
+    .sort((a, b) => b.streak - a.streak)
+    .slice(0, limit);
+}
