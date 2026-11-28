@@ -30,6 +30,11 @@ import { Insights } from './pages/Insights';
 import { Footer } from './components/Footer';
 import { UndoToast } from './components/UndoToast';
 import { FirstRunPanel } from './components/FirstRunPanel';
+import { SettingsModal } from './components/SettingsModal';
+import { CampusCompassBackup } from './lib/dataBackup';
+import { taskRepository as defaultTaskRepo } from './lib/storage/localTaskRepository';
+import { proteinRepository as defaultProteinRepo } from './lib/storage/localProteinRepository';
+import { expenseRepository as defaultExpenseRepo } from './lib/storage/localExpenseRepository';
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
@@ -51,6 +56,7 @@ export default function App() {
     toggleTask,
     deleteTask,
     restoreTask,
+    refreshTasks,
   } = useTasks();
 
   const {
@@ -66,6 +72,7 @@ export default function App() {
     updateSettings: updateProteinSettings,
     isLoading: isProteinLoading,
     error: proteinError,
+    refreshProtein,
   } = useProtein(undefined, today);
 
   const {
@@ -87,6 +94,7 @@ export default function App() {
     updateSettings: updateExpenseSettings,
     isLoading: isExpensesLoading,
     error: expenseError,
+    refreshExpenses,
   } = useExpenses(undefined, today);
 
   const {
@@ -136,6 +144,36 @@ export default function App() {
   const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
   const [isProteinSettingsOpen, setIsProteinSettingsOpen] = useState(false);
   const [isExpenseSettingsOpen, setIsExpenseSettingsOpen] = useState(false);
+  const [isDataSettingsOpen, setIsDataSettingsOpen] = useState(false);
+
+  const handleImportData = async (backup: CampusCompassBackup) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.clear();
+    }
+    for (const t of backup.tasks) {
+      await defaultTaskRepo.saveTask(t);
+    }
+    await defaultProteinRepo.saveSettings(backup.protein.settings);
+    for (const p of backup.protein.entries) {
+      await defaultProteinRepo.saveEntry(p);
+    }
+    await defaultExpenseRepo.saveSettings(backup.expenses.settings);
+    for (const exp of backup.expenses.expenses) {
+      await defaultExpenseRepo.saveExpense(exp);
+    }
+    await refreshTasks();
+    await refreshProtein();
+    await refreshExpenses();
+  };
+
+  const handleClearAllData = async () => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.clear();
+    }
+    await refreshTasks();
+    await refreshProtein();
+    await refreshExpenses();
+  };
 
   interface ActiveUndo {
     message: string;
@@ -305,6 +343,14 @@ export default function App() {
                     Insights
                   </Link>
                   <button
+                    type="button"
+                    className="toggle"
+                    onClick={() => setIsDataSettingsOpen(true)}
+                    aria-label="Open data settings"
+                  >
+                    Settings
+                  </button>
+                  <button
                     className="toggle"
                     id="theme"
                     onClick={toggleTheme}
@@ -442,6 +488,7 @@ export default function App() {
               weekRange={weekRange}
               theme={theme}
               onToggleTheme={toggleTheme}
+              onOpenSettings={() => setIsDataSettingsOpen(true)}
             />
           }
         />
@@ -452,7 +499,10 @@ export default function App() {
 
       {/* Shared Footer on Every Screen */}
       <div className="wrap" style={{ paddingTop: 0, paddingBottom: '32px' }}>
-        <Footer onClearAllData={() => window.location.reload()} />
+        <Footer
+          onClearAllData={handleClearAllData}
+          onOpenSettings={() => setIsDataSettingsOpen(true)}
+        />
       </div>
 
       {/* Modal for adding / editing tasks */}
@@ -493,6 +543,20 @@ export default function App() {
           await updateExpenseSettings(newSettings);
         }}
         onClose={() => setIsExpenseSettingsOpen(false)}
+      />
+
+      {/* Modal for Data Management (Export, Import, Clear) */}
+      <SettingsModal
+        isOpen={isDataSettingsOpen}
+        onClose={() => setIsDataSettingsOpen(false)}
+        tasks={tasks}
+        proteinEntries={proteinEntries}
+        proteinSettings={proteinSettings}
+        expenses={allExpenses}
+        expenseSettings={expenseSettings}
+        assistantSettings={assistantSettings}
+        onImportData={handleImportData}
+        onClearAllData={handleClearAllData}
       />
 
       {/* Floating AI Assistant Trigger */}

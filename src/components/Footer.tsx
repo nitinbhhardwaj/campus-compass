@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 
 interface FooterProps {
   onClearAllData?: () => void;
+  onOpenSettings?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onClearAllData }) => {
+export const Footer: React.FC<FooterProps> = ({ onClearAllData, onOpenSettings }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const contactEmail = import.meta.env.VITE_CONTACT_EMAIL || 'support@campuscompass.app';
 
@@ -80,7 +81,13 @@ export const Footer: React.FC<FooterProps> = ({ onClearAllData }) => {
         <div>
           <button
             type="button"
-            onClick={() => setShowConfirm(true)}
+            onClick={() => {
+              if (onOpenSettings) {
+                onOpenSettings();
+              } else {
+                setShowConfirm(true);
+              }
+            }}
             style={{
               padding: '6px 12px',
               border: '1px solid var(--danger)',

@@ -19,6 +19,7 @@ interface InsightsProps {
   weekRange: { startDate: string; endDate: string };
   theme: string;
   onToggleTheme: () => void;
+  onOpenSettings?: () => void;
 }
 
 const CATEGORIES: TaskCategory[] = ['study', 'gym', 'skincare', 'chore', 'other'];
@@ -34,6 +35,7 @@ export const Insights: React.FC<InsightsProps> = ({
   weekRange,
   theme,
   onToggleTheme,
+  onOpenSettings,
 }) => {
   // 1. Weekly task completion summary
   const weeklySummary = useMemo(() => {
@@ -98,6 +100,16 @@ export const Insights: React.FC<InsightsProps> = ({
           >
             Insights
           </Link>
+          {onOpenSettings && (
+            <button
+              type="button"
+              className="toggle"
+              onClick={onOpenSettings}
+              aria-label="Open data settings"
+            >
+              Settings
+            </button>
+          )}
           <button
             type="button"
             className="toggle"

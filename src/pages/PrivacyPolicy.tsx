@@ -86,14 +86,15 @@ export const PrivacyPolicy: React.FC = () => {
 
         <section>
           <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--ink)', margin: '0 0 8px' }}>
-            7. How to Delete Your Data
+            7. Data Control: Export, Import, and Deletion
           </h2>
           <p style={{ margin: 0 }}>
-            Because data lives exclusively in your browser, you have absolute control over deletion:
+            Because data lives exclusively on your device, you have absolute control over your records at all times:
           </p>
           <ul style={{ margin: '8px 0 0', paddingLeft: '20px' }}>
-            <li>Use the <strong>"Clear all data"</strong> button located in the footer of any screen to immediately wipe all local records.</li>
-            <li>Alternatively, clear your browser site storage and cache via your browser preferences.</li>
+            <li><strong>Export all data:</strong> You can download a single, unencrypted JSON file containing all your tasks, habit logs, protein records, expenses, and settings at any time from Settings.</li>
+            <li><strong>Import data:</strong> You can restore your data from an exported backup file. Imported files are strictly validated against a schema with anti-tamper and injection defenses, provide a summary of records that will be replaced, and require your explicit confirmation before overwriting existing data.</li>
+            <li><strong>Clear all data:</strong> You can permanently wipe all locally stored information through the Settings menu. For safety, this requires typed confirmation where you must type "CLEAR" before deletion proceeds.</li>
           </ul>
         </section>
 
