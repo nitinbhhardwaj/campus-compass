@@ -141,7 +141,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
               aria-checked={category === cat.value}
               onClick={() => setCategory(cat.value)}
               className={`chip ${category === cat.value ? 'active' : ''}`}
-              style={{ minHeight: '36px', padding: '0 12px', fontSize: '13px' }}
+              style={{ minHeight: '44px', padding: '0 12px', fontSize: '13px' }}
             >
               {cat.label}
             </button>

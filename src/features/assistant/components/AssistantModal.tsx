@@ -53,6 +53,7 @@ export const AssistantModal: React.FC<AssistantModalProps> = ({
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const previousActiveElementRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -67,6 +68,7 @@ export const AssistantModal: React.FC<AssistantModalProps> = ({
       }
     };
     if (isOpen) {
+      previousActiveElementRef.current = document.activeElement as HTMLElement | null;
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', handleKeyDown);
       setTimeout(() => inputRef.current?.focus(), 100);
@@ -74,6 +76,9 @@ export const AssistantModal: React.FC<AssistantModalProps> = ({
     return () => {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
+      if (previousActiveElementRef.current) {
+        previousActiveElementRef.current.focus();
+      }
     };
   }, [isOpen, onClose, editingIndex, isSettingsOpen]);
 

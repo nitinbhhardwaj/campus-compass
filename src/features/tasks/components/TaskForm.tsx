@@ -135,7 +135,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               aria-checked={category === cat.value}
               onClick={() => setCategory(cat.value)}
               className={`chip ${category === cat.value ? 'active' : ''}`}
-              style={{ minHeight: '38px', padding: '0 12px', fontSize: '13px' }}
+              style={{ minHeight: '44px', padding: '0 12px', fontSize: '13px' }}
             >
               {cat.label}
             </button>
@@ -180,7 +180,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 aria-checked={recurrence === r.value}
                 onClick={() => setRecurrence(r.value)}
                 className={`chip ${recurrence === r.value ? 'active' : ''}`}
-                style={{ minHeight: '36px', flex: 1, padding: '0 8px', fontSize: '12px' }}
+                style={{ minHeight: '44px', flex: 1, padding: '0 8px', fontSize: '12px' }}
               >
                 {r.label}
               </button>
