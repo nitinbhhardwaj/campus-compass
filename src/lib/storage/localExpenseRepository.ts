@@ -1,5 +1,6 @@
 import { Expense, ExpenseSettings } from '../../features/expenses/types/expense';
 import { ExpenseRepository } from './expenseRepository';
+import { safeStorage } from './safeStorage';
 
 const EXPENSES_KEY = 'campus_compass_expenses_v1';
 const SETTINGS_KEY = 'campus_compass_expense_settings_v1';
@@ -62,10 +63,7 @@ export class LocalStorageExpenseRepository implements ExpenseRepository {
 
   private readExpenses(): Expense[] {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) {
-        return [...INITIAL_SEED_EXPENSES];
-      }
-      const raw = window.localStorage.getItem(this.expensesKey);
+      const raw = safeStorage.getItem(this.expensesKey);
       if (!raw) {
         this.writeExpenses(INITIAL_SEED_EXPENSES);
         return [...INITIAL_SEED_EXPENSES];
@@ -79,9 +77,7 @@ export class LocalStorageExpenseRepository implements ExpenseRepository {
 
   private writeExpenses(expenses: Expense[]): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(this.expensesKey, JSON.stringify(expenses));
-      }
+      safeStorage.setItem(this.expensesKey, JSON.stringify(expenses));
     } catch (err) {
       console.error('Failed to write expenses to localStorage:', err);
     }
@@ -89,10 +85,7 @@ export class LocalStorageExpenseRepository implements ExpenseRepository {
 
   private readSettings(): ExpenseSettings {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) {
-        return { ...DEFAULT_EXPENSE_SETTINGS };
-      }
-      const raw = window.localStorage.getItem(this.settingsKey);
+      const raw = safeStorage.getItem(this.settingsKey);
       if (!raw) {
         this.writeSettings(DEFAULT_EXPENSE_SETTINGS);
         return { ...DEFAULT_EXPENSE_SETTINGS };
@@ -106,9 +99,7 @@ export class LocalStorageExpenseRepository implements ExpenseRepository {
 
   private writeSettings(settings: ExpenseSettings): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(this.settingsKey, JSON.stringify(settings));
-      }
+      safeStorage.setItem(this.settingsKey, JSON.stringify(settings));
     } catch (err) {
       console.error('Failed to write expense settings to localStorage:', err);
     }

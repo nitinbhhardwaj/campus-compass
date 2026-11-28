@@ -1,5 +1,6 @@
 import { AssistantSettings } from '../types/assistant';
 import { AssistantRepository } from './assistantRepository';
+import { safeStorage } from '../../../lib/storage/safeStorage';
 
 export const ASSISTANT_SETTINGS_KEY = 'campus_compass_assistant_settings_v1';
 
@@ -18,10 +19,7 @@ export class LocalAssistantRepository implements AssistantRepository {
 
   async getSettings(): Promise<AssistantSettings> {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) {
-        return { ...DEFAULT_ASSISTANT_SETTINGS };
-      }
-      const raw = window.localStorage.getItem(this.key);
+      const raw = safeStorage.getItem(this.key);
       if (!raw) {
         return { ...DEFAULT_ASSISTANT_SETTINGS };
       }
@@ -44,9 +42,7 @@ export class LocalAssistantRepository implements AssistantRepository {
 
   async saveSettings(settings: AssistantSettings): Promise<void> {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(this.key, JSON.stringify(settings));
-      }
+      safeStorage.setItem(this.key, JSON.stringify(settings));
     } catch (err) {
       console.error('Failed to save assistant settings to localStorage', err);
     }

@@ -1,5 +1,6 @@
 import { ProteinEntry, ProteinSettings } from '../../features/protein/types/protein';
 import { ProteinRepository } from './proteinRepository';
+import { safeStorage } from './safeStorage';
 import { defaultGoalFromWeight } from '../../features/protein/logic/proteinLogic';
 
 const ENTRIES_KEY = 'campus_compass_protein_entries_v1';
@@ -46,10 +47,7 @@ export class LocalStorageProteinRepository implements ProteinRepository {
 
   private readEntries(): ProteinEntry[] {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) {
-        return [...INITIAL_SEED_PROTEIN_ENTRIES];
-      }
-      const raw = window.localStorage.getItem(this.entriesKey);
+      const raw = safeStorage.getItem(this.entriesKey);
       if (!raw) {
         this.writeEntries(INITIAL_SEED_PROTEIN_ENTRIES);
         return [...INITIAL_SEED_PROTEIN_ENTRIES];
@@ -63,9 +61,7 @@ export class LocalStorageProteinRepository implements ProteinRepository {
 
   private writeEntries(entries: ProteinEntry[]): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(this.entriesKey, JSON.stringify(entries));
-      }
+      safeStorage.setItem(this.entriesKey, JSON.stringify(entries));
     } catch (err) {
       console.error('Failed to write protein entries to localStorage:', err);
     }
@@ -73,10 +69,7 @@ export class LocalStorageProteinRepository implements ProteinRepository {
 
   private readSettings(): ProteinSettings {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) {
-        return { ...DEFAULT_PROTEIN_SETTINGS };
-      }
-      const raw = window.localStorage.getItem(this.settingsKey);
+      const raw = safeStorage.getItem(this.settingsKey);
       if (!raw) {
         this.writeSettings(DEFAULT_PROTEIN_SETTINGS);
         return { ...DEFAULT_PROTEIN_SETTINGS };
@@ -99,9 +92,7 @@ export class LocalStorageProteinRepository implements ProteinRepository {
 
   private writeSettings(settings: ProteinSettings): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(this.settingsKey, JSON.stringify(settings));
-      }
+      safeStorage.setItem(this.settingsKey, JSON.stringify(settings));
     } catch (err) {
       console.error('Failed to write protein settings to localStorage:', err);
     }

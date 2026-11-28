@@ -1,5 +1,6 @@
 import { Task } from '../../types/task';
 import { TaskRepository } from './taskRepository';
+import { safeStorage } from './safeStorage';
 
 const STORAGE_KEY = 'campus_compass_tasks_v1';
 
@@ -76,10 +77,7 @@ export class LocalStorageTaskRepository implements TaskRepository {
 
   private readFromStorage(): Task[] {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) {
-        return [...INITIAL_SEED_TASKS];
-      }
-      const raw = window.localStorage.getItem(this.key);
+      const raw = safeStorage.getItem(this.key);
       if (!raw) {
         // First run: seed sample data so the evaluator has immediate data to explore
         this.writeToStorage(INITIAL_SEED_TASKS);
@@ -94,9 +92,7 @@ export class LocalStorageTaskRepository implements TaskRepository {
 
   private writeToStorage(tasks: Task[]): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(this.key, JSON.stringify(tasks));
-      }
+      safeStorage.setItem(this.key, JSON.stringify(tasks));
     } catch (err) {
       console.error('Failed to write tasks to localStorage:', err);
     }

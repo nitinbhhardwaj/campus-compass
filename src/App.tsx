@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { Routes, Route, Link } from 'react-router-dom';
 import { useTasks } from './features/tasks/hooks/useTasks';
 import { TodayHeader } from './features/tasks/components/TodayHeader';
@@ -32,6 +32,7 @@ import { UndoToast } from './components/UndoToast';
 import { FirstRunPanel } from './components/FirstRunPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { CampusCompassBackup } from './lib/dataBackup';
+import { safeStorage } from './lib/storage/safeStorage';
 import { taskRepository as defaultTaskRepo } from './lib/storage/localTaskRepository';
 import { proteinRepository as defaultProteinRepo } from './lib/storage/localProteinRepository';
 import { expenseRepository as defaultExpenseRepo } from './lib/storage/localExpenseRepository';
@@ -145,10 +146,22 @@ export default function App() {
   const [isProteinSettingsOpen, setIsProteinSettingsOpen] = useState(false);
   const [isExpenseSettingsOpen, setIsExpenseSettingsOpen] = useState(false);
   const [isDataSettingsOpen, setIsDataSettingsOpen] = useState(false);
+  const [storageWarning, setStorageWarning] = useState<string | null>(() => safeStorage.getWarning());
+
+  useEffect(() => {
+    return safeStorage.subscribe((warning) => {
+      setStorageWarning(warning);
+    });
+  }, []);
 
   const handleImportData = async (backup: CampusCompassBackup) => {
+    safeStorage.clear();
     if (typeof window !== 'undefined') {
-      window.localStorage.clear();
+      try {
+        window.localStorage.clear();
+      } catch {
+        // Ignore
+      }
     }
     for (const t of backup.tasks) {
       await defaultTaskRepo.saveTask(t);
@@ -167,8 +180,13 @@ export default function App() {
   };
 
   const handleClearAllData = async () => {
+    safeStorage.clear();
     if (typeof window !== 'undefined') {
-      window.localStorage.clear();
+      try {
+        window.localStorage.clear();
+      } catch {
+        // Ignore
+      }
     }
     await refreshTasks();
     await refreshProtein();
@@ -361,10 +379,10 @@ export default function App() {
                 </nav>
               </header>
 
-              {/* Global Loading Feedback */}
-              {isLoading && (
-                <div style={{ padding: '24px 0', color: 'var(--muted)', fontSize: '14px' }}>
-                  Loading your student dashboard...
+              {/* Storage Degradation Warning */}
+              {storageWarning && (
+                <div className="warn" role="alert" style={{ margin: '14px 0' }}>
+                  {storageWarning}
                 </div>
               )}
 
@@ -375,8 +393,25 @@ export default function App() {
                 </div>
               )}
 
-              {/* First-Run Experience Panel or Main Dashboard */}
-              {isFirstRun ? (
+              {/* Global Loading Feedback or Main Dashboard / First-Run */}
+              {isLoading ? (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    padding: '48px 20px',
+                    textAlign: 'center',
+                    color: 'var(--muted)',
+                    fontSize: '15px',
+                    background: 'var(--card-bg, #ffffff)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '4px',
+                    margin: '24px 0',
+                  }}
+                >
+                  Loading your student dashboard...
+                </div>
+              ) : isFirstRun ? (
                 <FirstRunPanel
                   onAddTask={handleOpenAddTaskModal}
                   onSetProteinGoal={() => setIsProteinSettingsOpen(true)}
