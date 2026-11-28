@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ProteinEntry, CreateProteinEntryDTO, DietPreference } from '../types/protein';
 import { PROTEIN_PRESETS } from '../constants/presets';
 import { presetsForDiet } from '../logic/proteinLogic';
+import { isExampleItem } from '../../../lib/exampleData';
 
 interface ProteinCardProps {
   today: string;
@@ -243,7 +244,25 @@ export const ProteinCard: React.FC<ProteinCardProps> = ({
         <ul className="ledger" style={{ marginTop: '14px' }}>
           {todayEntries.map((entry) => (
             <li key={entry.id}>
-              <span>{entry.label}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                {entry.label}
+                {isExampleItem(entry.id) && (
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      padding: '1px 5px',
+                      borderRadius: '4px',
+                      border: '1px solid var(--border)',
+                      background: 'var(--paper)',
+                      color: 'var(--muted)',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    Example
+                  </span>
+                )}
+              </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span>{entry.grams}g</span>
                 <button

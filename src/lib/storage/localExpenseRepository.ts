@@ -17,41 +17,6 @@ export const DEFAULT_EXPENSE_SETTINGS: ExpenseSettings = {
   },
 };
 
-export const INITIAL_SEED_EXPENSES: Expense[] = [
-  {
-    id: 'seed-exp-1',
-    date: '2026-11-21',
-    amountPaise: 25000, // ₹250
-    category: 'food',
-    note: 'College Canteen Lunch + Chai',
-    createdAt: '2026-11-21T13:30:00.000Z',
-  },
-  {
-    id: 'seed-exp-2',
-    date: '2026-11-20',
-    amountPaise: 49900, // ₹499
-    category: 'subscriptions',
-    note: 'GitHub Copilot / Cloud Sandbox',
-    createdAt: '2026-11-20T10:00:00.000Z',
-  },
-  {
-    id: 'seed-exp-3',
-    date: '2026-11-18',
-    amountPaise: 85000, // ₹850
-    category: 'study',
-    note: 'Calculus & Linear Algebra Reference',
-    createdAt: '2026-11-18T16:00:00.000Z',
-  },
-  {
-    id: 'seed-exp-4',
-    date: '2026-11-15',
-    amountPaise: 15000, // ₹150
-    category: 'travel',
-    note: 'Metro Smart Card Recharge',
-    createdAt: '2026-11-15T09:00:00.000Z',
-  },
-];
-
 export class LocalStorageExpenseRepository implements ExpenseRepository {
   private expensesKey: string;
   private settingsKey: string;
@@ -65,8 +30,7 @@ export class LocalStorageExpenseRepository implements ExpenseRepository {
     try {
       const raw = safeStorage.getItem(this.expensesKey);
       if (!raw) {
-        this.writeExpenses(INITIAL_SEED_EXPENSES);
-        return [...INITIAL_SEED_EXPENSES];
+        return [];
       }
       return JSON.parse(raw) as Expense[];
     } catch (err) {

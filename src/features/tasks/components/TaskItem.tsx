@@ -2,6 +2,7 @@ import React from 'react';
 import { Task } from '../../../types/task';
 import { isTaskCompletedOnDate, isTaskOverdue, computeStreak } from '../logic/taskLogic';
 import { formatShortDate } from '../../../lib/dateUtils';
+import { isExampleItem } from '../../../lib/exampleData';
 
 interface TaskItemProps {
   task: Task;
@@ -42,7 +43,26 @@ export const TaskItem: React.FC<TaskItemProps> = ({
     <li className={task.priority === 1 ? 'p1' : ''}>
       <span className="time">{timeSlot}</span>
       <div className="t">
-        <strong>{task.title}</strong>
+        <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          {task.title}
+          {isExampleItem(task.id) && (
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 700,
+                padding: '1px 5px',
+                borderRadius: '4px',
+                border: '1px solid var(--border)',
+                background: 'var(--paper)',
+                color: 'var(--muted)',
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Example
+            </span>
+          )}
+        </strong>
         {overdue ? (
           <span className="late">{formatShortDate(task.dueDate)} · overdue</span>
         ) : (

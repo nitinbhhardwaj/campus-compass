@@ -32,6 +32,7 @@ import { UndoToast } from './components/UndoToast';
 import { FirstRunPanel } from './components/FirstRunPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { CampusCompassBackup } from './lib/dataBackup';
+import { generateExampleData, hasAnyExampleData, isExampleItem } from './lib/exampleData';
 import { safeStorage } from './lib/storage/safeStorage';
 import { taskRepository as defaultTaskRepo } from './lib/storage/localTaskRepository';
 import { proteinRepository as defaultProteinRepo } from './lib/storage/localProteinRepository';
@@ -186,6 +187,53 @@ export default function App() {
         window.localStorage.clear();
       } catch {
         // Ignore
+      }
+    }
+    await refreshTasks();
+    await refreshProtein();
+    await refreshExpenses();
+  };
+
+  const hasExampleData = useMemo(
+    () => hasAnyExampleData(tasks, proteinEntries, allExpenses),
+    [tasks, proteinEntries, allExpenses]
+  );
+
+  const handleLoadExampleData = async () => {
+    const example = generateExampleData(today);
+    for (const t of example.tasks) {
+      await defaultTaskRepo.saveTask(t);
+    }
+    await defaultProteinRepo.saveSettings(example.protein.settings);
+    for (const p of example.protein.entries) {
+      await defaultProteinRepo.saveEntry(p);
+    }
+    await defaultExpenseRepo.saveSettings(example.expenses.settings);
+    for (const exp of example.expenses.expenses) {
+      await defaultExpenseRepo.saveExpense(exp);
+    }
+    await refreshTasks();
+    await refreshProtein();
+    await refreshExpenses();
+  };
+
+  const handleRemoveExampleData = async () => {
+    const currentTasks = await defaultTaskRepo.getTasks();
+    for (const t of currentTasks) {
+      if (isExampleItem(t.id)) {
+        await defaultTaskRepo.deleteTask(t.id);
+      }
+    }
+    const currentProtein = await defaultProteinRepo.getEntries();
+    for (const p of currentProtein) {
+      if (isExampleItem(p.id)) {
+        await defaultProteinRepo.deleteEntry(p.id);
+      }
+    }
+    const currentExpenses = await defaultExpenseRepo.getExpenses();
+    for (const e of currentExpenses) {
+      if (isExampleItem(e.id)) {
+        await defaultExpenseRepo.deleteExpense(e.id);
       }
     }
     await refreshTasks();
@@ -592,6 +640,9 @@ export default function App() {
         assistantSettings={assistantSettings}
         onImportData={handleImportData}
         onClearAllData={handleClearAllData}
+        onLoadExampleData={handleLoadExampleData}
+        onRemoveExampleData={handleRemoveExampleData}
+        hasExampleData={hasExampleData}
       />
 
       {/* Floating AI Assistant Trigger */}

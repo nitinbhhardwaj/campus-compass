@@ -24,6 +24,9 @@ interface SettingsModalProps {
   assistantSettings?: AssistantSettings;
   onImportData: (backup: CampusCompassBackup) => Promise<void>;
   onClearAllData: () => Promise<void>;
+  onLoadExampleData: () => Promise<void>;
+  onRemoveExampleData: () => Promise<void>;
+  hasExampleData: boolean;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -37,6 +40,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   assistantSettings,
   onImportData,
   onClearAllData,
+  onLoadExampleData,
+  onRemoveExampleData,
+  hasExampleData,
 }) => {
   const [importSummary, setImportSummary] = useState<BackupSummary | null>(null);
   const [pendingBackup, setPendingBackup] = useState<CampusCompassBackup | null>(null);
@@ -45,7 +51,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [typedConfirm, setTypedConfirm] = useState('');
   const [isClearing, setIsClearing] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [isExampleLoading, setIsExampleLoading] = useState(false);
+  const [exampleStatus, setExampleStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleLoadExample = async () => {
+    try {
+      setIsExampleLoading(true);
+      setExampleStatus(null);
+      await onLoadExampleData();
+      setExampleStatus('Example student data loaded.');
+    } catch (err) {
+      console.error(err);
+      setExampleStatus('Failed to load example data.');
+    } finally {
+      setIsExampleLoading(false);
+    }
+  };
+
+  const handleRemoveExample = async () => {
+    try {
+      setIsExampleLoading(true);
+      setExampleStatus(null);
+      await onRemoveExampleData();
+      setExampleStatus('Example data removed.');
+    } catch (err) {
+      console.error(err);
+      setExampleStatus('Failed to remove example data.');
+    } finally {
+      setIsExampleLoading(false);
+    }
+  };
 
   const handleExport = () => {
     const backup = createBackupData({
@@ -213,7 +249,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         <div style={{ height: '1px', background: 'var(--line)' }} />
 
-        {/* Section 3: Clear all data */}
+        {/* Section 3: Example student data */}
+        <div>
+          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)', margin: '0 0 6px 0' }}>
+            Example student data
+          </h3>
+          <p style={{ fontSize: '13.5px', color: 'var(--muted)', margin: '0 0 10px 0', lineHeight: 1.5 }}>
+            Populate a realistic example scenario with 4 courses across the week, a 90g protein goal with 3 logged entries, and a monthly budget with 4 categories and 6 expenses. Example items are clearly tagged and can be removed at any time without affecting your personal data.
+          </p>
+
+          {exampleStatus && (
+            <div style={{ color: '#166534', fontWeight: 600, fontSize: '13px', marginBottom: '10px' }}>
+              {exampleStatus}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="chip active"
+              onClick={handleLoadExample}
+              disabled={isExampleLoading}
+              style={{ minHeight: '44px', padding: '0 16px', fontSize: '13.5px' }}
+            >
+              {isExampleLoading ? 'Loading...' : 'Load example data'}
+            </button>
+            <button
+              type="button"
+              onClick={handleRemoveExample}
+              disabled={!hasExampleData || isExampleLoading}
+              style={{
+                minHeight: '44px',
+                padding: '0 16px',
+                border: '1.5px solid var(--ink)',
+                borderRadius: '4px',
+                background: 'transparent',
+                color: 'var(--ink)',
+                fontSize: '13.5px',
+                fontWeight: 600,
+                cursor: hasExampleData && !isExampleLoading ? 'pointer' : 'not-allowed',
+                opacity: hasExampleData && !isExampleLoading ? 1 : 0.5,
+              }}
+            >
+              Remove example data
+            </button>
+          </div>
+        </div>
+
+        <div style={{ height: '1px', background: 'var(--line)' }} />
+
+        {/* Section 4: Clear all data */}
         <div>
           <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--danger)', margin: '0 0 6px 0' }}>
             Clear all data

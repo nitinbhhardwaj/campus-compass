@@ -27,12 +27,12 @@ describe('LocalStorageProteinRepository', () => {
     };
   });
 
-  it('seeds default entries and settings when storage is empty', async () => {
+  it('returns empty entries and default settings when storage is empty', async () => {
     const repo = new LocalStorageProteinRepository(testEntriesKey, testSettingsKey);
     const entries = await repo.getEntries();
     const settings = await repo.getSettings();
 
-    expect(entries.length).toBeGreaterThan(0);
+    expect(entries).toEqual([]);
     expect(settings.bodyWeightKg).toBe(70);
     expect(settings.goalGrams).toBe(112);
     expect(settings.dietPreference).toBe('veg');

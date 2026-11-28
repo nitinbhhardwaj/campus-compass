@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Expense, ExpenseCategory, CreateExpenseDTO } from '../types/expense';
 import { BudgetStatus, CategoryWarning, formatPaiseToRupees } from '../logic/expenseLogic';
 import { formatShortDate } from '../../../lib/dateUtils';
+import { isExampleItem } from '../../../lib/exampleData';
 import { ExpenseForm } from './ExpenseForm';
 
 interface ExpenseCardProps {
@@ -206,7 +207,25 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
           {monthExpenses.map((expense) => (
             <li key={expense.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0' }}>
               <div>
-                <strong>{expense.note}</strong>
+                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  {expense.note}
+                  {isExampleItem(expense.id) && (
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        padding: '1px 5px',
+                        borderRadius: '4px',
+                        border: '1px solid var(--border)',
+                        background: 'var(--paper)',
+                        color: 'var(--muted)',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Example
+                    </span>
+                  )}
+                </strong>
                 <span style={{ display: 'block', fontSize: '12px', color: 'var(--muted)', textTransform: 'capitalize' }}>
                   {expense.category} · {formatShortDate(expense.date)}
                 </span>

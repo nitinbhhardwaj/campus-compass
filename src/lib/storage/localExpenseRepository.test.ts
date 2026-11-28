@@ -27,12 +27,12 @@ describe('LocalStorageExpenseRepository', () => {
     };
   });
 
-  it('seeds default sample expenses and settings when storage is empty', async () => {
+  it('returns empty expenses and default settings when storage is empty', async () => {
     const repo = new LocalStorageExpenseRepository(testExpensesKey, testSettingsKey);
     const expenses = await repo.getExpenses();
     const settings = await repo.getSettings();
 
-    expect(expenses.length).toBeGreaterThan(0);
+    expect(expenses).toEqual([]);
     expect(settings.monthlyBudgetPaise).toBe(1500000);
     expect(settings.categoryBudgetsPaise?.food).toBe(600000);
   });

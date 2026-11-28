@@ -11,7 +11,7 @@ These rules are permanent. Follow them in every future task.
 2. Content and Typography:
    - No emoji anywhere: UI, copy, docs, commit messages, README. Icons are SVG (Lucide is fine).
    - No em dashes or en dashes in any copy, docs or UI text. Use commas, periods or colons.
-   - No fake reviews, testimonials, user counts, statistics, logos, customer names or contact details. Sample data is allowed only inside clearly marked tests and docs mockups.
+   - No fake reviews, testimonials, user counts, statistics, logos, customer names or contact details. Sample data is allowed only inside clearly marked tests and docs mockups, with one explicit exception: user-initiated example data defined strictly in src/lib/exampleData.ts to populate the student scenario upon user request in Settings.
    - No vague hero text. Headlines state something specific and true that comes from real data.
    - Copy is plain, specific and written for the student using the app.
 

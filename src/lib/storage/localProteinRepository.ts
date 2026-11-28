@@ -12,30 +12,6 @@ export const DEFAULT_PROTEIN_SETTINGS: ProteinSettings = {
   dietPreference: 'veg',
 };
 
-export const INITIAL_SEED_PROTEIN_ENTRIES: ProteinEntry[] = [
-  {
-    id: 'seed-protein-1',
-    date: '2026-11-21',
-    grams: 24,
-    label: 'Whey Scoop (Post-workout)',
-    createdAt: '2026-11-21T08:30:00.000Z',
-  },
-  {
-    id: 'seed-protein-2',
-    date: '2026-11-21',
-    grams: 18,
-    label: '100g Paneer (Lunch)',
-    createdAt: '2026-11-21T13:15:00.000Z',
-  },
-  {
-    id: 'seed-protein-3',
-    date: '2026-11-20',
-    grams: 52,
-    label: '100g Soya Chunks (Dinner)',
-    createdAt: '2026-11-20T20:00:00.000Z',
-  },
-];
-
 export class LocalStorageProteinRepository implements ProteinRepository {
   private entriesKey: string;
   private settingsKey: string;
@@ -49,8 +25,7 @@ export class LocalStorageProteinRepository implements ProteinRepository {
     try {
       const raw = safeStorage.getItem(this.entriesKey);
       if (!raw) {
-        this.writeEntries(INITIAL_SEED_PROTEIN_ENTRIES);
-        return [...INITIAL_SEED_PROTEIN_ENTRIES];
+        return [];
       }
       return JSON.parse(raw) as ProteinEntry[];
     } catch (err) {
@@ -135,5 +110,4 @@ export class LocalStorageProteinRepository implements ProteinRepository {
   }
 }
 
-// Default singleton instance for the app
 export const proteinRepository = new LocalStorageProteinRepository();

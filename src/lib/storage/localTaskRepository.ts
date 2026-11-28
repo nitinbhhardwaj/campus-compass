@@ -4,70 +4,6 @@ import { safeStorage } from './safeStorage';
 
 const STORAGE_KEY = 'campus_compass_tasks_v1';
 
-/**
- * Seed data to showcase realistic college student scenarios immediately:
- * - Overdue academic assignment
- * - High-priority study block due today
- * - Daily morning gym habit
- * - Daily skincare routine
- * - Weekly chore
- */
-export const INITIAL_SEED_TASKS: Task[] = [
-  {
-    id: 'seed-task-1',
-    title: 'CS 240: Complete Binary Search Tree Lab',
-    category: 'study',
-    priority: 1,
-    dueDate: '2026-11-20', // Yesterday: showcases overdue handling
-    recurrence: 'none',
-    completed: false,
-    createdAt: '2026-11-19T10:00:00.000Z',
-  },
-  {
-    id: 'seed-task-2',
-    title: 'Prepare Econ Midterm Formula Sheet',
-    category: 'study',
-    priority: 1,
-    dueDate: '2026-11-21', // Today: Top priority study
-    recurrence: 'none',
-    completed: false,
-    createdAt: '2026-11-21T08:00:00.000Z',
-  },
-  {
-    id: 'seed-task-3',
-    title: 'Morning Push Day (Chest & Triceps)',
-    category: 'gym',
-    priority: 2,
-    dueDate: '2026-11-01',
-    recurrence: 'daily',
-    completed: false,
-    completedDates: [],
-    createdAt: '2026-11-01T07:00:00.000Z',
-  },
-  {
-    id: 'seed-task-4',
-    title: 'Evening Skincare Routine (Cleanser + Retinol)',
-    category: 'skincare',
-    priority: 3,
-    dueDate: '2026-11-01',
-    recurrence: 'daily',
-    completed: false,
-    completedDates: [],
-    createdAt: '2026-11-01T21:00:00.000Z',
-  },
-  {
-    id: 'seed-task-5',
-    title: 'Dorm Laundry & Bed Sheets',
-    category: 'chore',
-    priority: 2,
-    dueDate: '2026-11-21', // Saturday weekly chore
-    recurrence: 'weekly',
-    completed: false,
-    completedDates: [],
-    createdAt: '2026-11-07T14:00:00.000Z',
-  },
-];
-
 export class LocalStorageTaskRepository implements TaskRepository {
   private key: string;
 
@@ -79,9 +15,7 @@ export class LocalStorageTaskRepository implements TaskRepository {
     try {
       const raw = safeStorage.getItem(this.key);
       if (!raw) {
-        // First run: seed sample data so the evaluator has immediate data to explore
-        this.writeToStorage(INITIAL_SEED_TASKS);
-        return [...INITIAL_SEED_TASKS];
+        return [];
       }
       return JSON.parse(raw) as Task[];
     } catch (err) {
@@ -102,24 +36,39 @@ export class LocalStorageTaskRepository implements TaskRepository {
     return Promise.resolve(this.readFromStorage());
   }
 
+  async getTask(id: string): Promise<Task | null> {
+    const tasks = this.readFromStorage();
+    const found = tasks.find((t) => t.id === id);
+    return Promise.resolve(found ?? null);
+  }
+
   async saveTask(task: Task): Promise<Task> {
     const tasks = this.readFromStorage();
     const existingIndex = tasks.findIndex((t) => t.id === task.id);
-    let updatedTasks: Task[];
+    let updated: Task[];
 
     if (existingIndex >= 0) {
-      updatedTasks = [...tasks];
-      updatedTasks[existingIndex] = task;
+      updated = [...tasks];
+      updated[existingIndex] = task;
     } else {
-      updatedTasks = [task, ...tasks];
+      updated = [task, ...tasks];
     }
 
-    this.writeToStorage(updatedTasks);
+    this.writeToStorage(updated);
     return Promise.resolve(task);
   }
 
   async updateTask(task: Task): Promise<Task> {
-    return this.saveTask(task);
+    const tasks = this.readFromStorage();
+    const index = tasks.findIndex((t) => t.id === task.id);
+    if (index === -1) {
+      throw new Error(`Task with ID ${task.id} not found.`);
+    }
+
+    const updated = [...tasks];
+    updated[index] = task;
+    this.writeToStorage(updated);
+    return Promise.resolve(task);
   }
 
   async deleteTask(id: string): Promise<void> {
@@ -130,5 +79,4 @@ export class LocalStorageTaskRepository implements TaskRepository {
   }
 }
 
-// Default singleton instance for the app
 export const taskRepository = new LocalStorageTaskRepository();

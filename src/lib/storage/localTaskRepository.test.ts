@@ -27,11 +27,10 @@ describe('LocalStorageTaskRepository', () => {
     };
   });
 
-  it('seeds initial data on empty storage', async () => {
+  it('returns empty array on empty storage', async () => {
     const repo = new LocalStorageTaskRepository(testKey);
     const tasks = await repo.getTasks();
-    expect(tasks.length).toBeGreaterThan(0);
-    expect(mockStorage[testKey]).toBeDefined();
+    expect(tasks).toEqual([]);
   });
 
   it('saves and retrieves a new task asynchronously', async () => {
