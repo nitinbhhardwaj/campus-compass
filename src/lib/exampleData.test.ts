@@ -39,24 +39,46 @@ describe('exampleData generator and helpers', () => {
     }
   });
 
-  it('filters out only example items and leaves user items intact', () => {
+  it('filters out only example items and leaves user items intact, including items edited by the user', () => {
+    const existingUserTask = {
+      id: 'user-task-1',
+      title: 'Original Student Task',
+      category: 'study' as const,
+      priority: 1 as const,
+      dueDate: today,
+      recurrence: 'none' as const,
+      completed: false,
+      createdAt: '2026-11-28T09:00:00.000Z',
+    };
+
+    // User edited their own task after loading examples
+    const editedUserTask = {
+      ...existingUserTask,
+      title: 'Original Student Task (Updated after examples)',
+    };
+
+    // An example task customized by the user and detached from example- prefix
+    const customizedTemplateTask = {
+      id: 'task-1732800000-custom',
+      title: 'My Custom Class Assignment',
+      category: 'study' as const,
+      priority: 2 as const,
+      dueDate: today,
+      recurrence: 'none' as const,
+      completed: false,
+      createdAt: '2026-11-28T10:00:00.000Z',
+    };
+
     const mixedTasks = [
       ...data.tasks,
-      {
-        id: 'user-task-1',
-        title: 'Real Student Task',
-        category: 'study' as const,
-        priority: 1 as const,
-        dueDate: today,
-        recurrence: 'none' as const,
-        completed: false,
-        createdAt: '2026-11-28T10:00:00.000Z',
-      },
+      editedUserTask,
+      customizedTemplateTask,
     ];
 
     const filtered = filterOutExampleItems(mixedTasks);
-    expect(filtered.length).toBe(1);
-    expect(filtered[0].id).toBe('user-task-1');
+    expect(filtered.length).toBe(2);
+    expect(filtered.map((t) => t.id)).toEqual(['user-task-1', 'task-1732800000-custom']);
+    expect(filtered.every((t) => !isExampleItem(t.id))).toBe(true);
   });
 
   it('accurately identifies whether example data exists', () => {

@@ -63,6 +63,27 @@ export function useTasks(
     const target = tasks.find((t) => t.id === taskId);
     if (!target) return null;
 
+    if (target.id.startsWith('example-')) {
+      // User customized an example task: detach from example prefix to preserve as user data
+      const newId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const detachedTask: Task = {
+        ...updateTaskDetails(target, updates),
+        id: newId,
+      };
+
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? detachedTask : t)));
+
+      try {
+        await repo.deleteTask(target.id);
+        await repo.saveTask(detachedTask);
+        return detachedTask;
+      } catch (err) {
+        console.error('Failed to update example task:', err);
+        setTasks((prev) => prev.map((t) => (t.id === taskId ? target : t)));
+        return null;
+      }
+    }
+
     const updated = updateTaskDetails(target, updates);
     // Optimistic UI update
     setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
