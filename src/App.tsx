@@ -156,28 +156,49 @@ export default function App() {
   }, []);
 
   const handleImportData = async (backup: CampusCompassBackup) => {
-    safeStorage.clear();
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.clear();
-      } catch {
-        // Ignore
+    // Snapshot existing data for transactional rollback
+    const previousTasks = await defaultTaskRepo.getTasks();
+    const previousProteinSettings = await defaultProteinRepo.getSettings();
+    const previousProteinEntries = await defaultProteinRepo.getEntries();
+    const previousExpenseSettings = await defaultExpenseRepo.getSettings();
+    const previousExpenses = await defaultExpenseRepo.getExpenses();
+
+    try {
+      safeStorage.clear();
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.clear();
+        } catch {
+          // Ignore
+        }
       }
+      for (const t of backup.tasks) {
+        await defaultTaskRepo.saveTask(t);
+      }
+      await defaultProteinRepo.saveSettings(backup.protein.settings);
+      for (const p of backup.protein.entries) {
+        await defaultProteinRepo.saveEntry(p);
+      }
+      await defaultExpenseRepo.saveSettings(backup.expenses.settings);
+      for (const exp of backup.expenses.expenses) {
+        await defaultExpenseRepo.saveExpense(exp);
+      }
+      await refreshTasks();
+      await refreshProtein();
+      await refreshExpenses();
+    } catch (err) {
+      // Rollback to prior state if saving any record fails
+      safeStorage.clear();
+      for (const t of previousTasks) await defaultTaskRepo.saveTask(t);
+      await defaultProteinRepo.saveSettings(previousProteinSettings);
+      for (const p of previousProteinEntries) await defaultProteinRepo.saveEntry(p);
+      await defaultExpenseRepo.saveSettings(previousExpenseSettings);
+      for (const exp of previousExpenses) await defaultExpenseRepo.saveExpense(exp);
+      await refreshTasks();
+      await refreshProtein();
+      await refreshExpenses();
+      throw err;
     }
-    for (const t of backup.tasks) {
-      await defaultTaskRepo.saveTask(t);
-    }
-    await defaultProteinRepo.saveSettings(backup.protein.settings);
-    for (const p of backup.protein.entries) {
-      await defaultProteinRepo.saveEntry(p);
-    }
-    await defaultExpenseRepo.saveSettings(backup.expenses.settings);
-    for (const exp of backup.expenses.expenses) {
-      await defaultExpenseRepo.saveExpense(exp);
-    }
-    await refreshTasks();
-    await refreshProtein();
-    await refreshExpenses();
   };
 
   const handleClearAllData = async () => {

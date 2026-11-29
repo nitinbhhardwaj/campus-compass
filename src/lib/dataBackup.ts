@@ -40,6 +40,9 @@ export interface ValidationFailure {
 
 export type BackupValidationResult = ValidationSuccess | ValidationFailure;
 
+export const MAX_BACKUP_SIZE_BYTES = 5 * 1024 * 1024; // 5MB limit
+export const MAX_ARRAY_LENGTH = 10_000;
+
 const TASK_CATEGORIES: Set<string> = new Set(['study', 'gym', 'skincare', 'chore', 'other']);
 const EXPENSE_CATEGORIES: Set<string> = new Set(['food', 'travel', 'rent', 'subscriptions', 'study', 'other']);
 const DIET_PREFERENCES: Set<string> = new Set(['veg', 'egg', 'non-veg']);
@@ -109,6 +112,10 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     return { isValid: false, error: 'File content is empty or invalid.' };
   }
 
+  if (rawJsonString.length > MAX_BACKUP_SIZE_BYTES) {
+    return { isValid: false, error: 'File size exceeds maximum allowed limit (5MB).' };
+  }
+
   // Defend against prototype pollution in raw text
   if (
     rawJsonString.includes('__proto__') ||
@@ -140,7 +147,11 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
   if (!Array.isArray(parsed.tasks)) {
     return { isValid: false, error: 'Invalid backup format: "tasks" must be an array.' };
   }
+  if (parsed.tasks.length > MAX_ARRAY_LENGTH) {
+    return { isValid: false, error: `Tasks array exceeds maximum allowed limit (${MAX_ARRAY_LENGTH} items).` };
+  }
 
+  const taskIds = new Set<string>();
   const validatedTasks: Task[] = [];
   for (let i = 0; i < parsed.tasks.length; i++) {
     const t = parsed.tasks[i];
@@ -150,6 +161,11 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     if (typeof t.id !== 'string' || !t.id.trim()) {
       return { isValid: false, error: `Task at index ${i} has invalid id.` };
     }
+    const cleanTaskId = String(t.id).trim();
+    if (taskIds.has(cleanTaskId)) {
+      return { isValid: false, error: `Duplicate task ID detected: "${cleanTaskId}".` };
+    }
+    taskIds.add(cleanTaskId);
     if (typeof t.title !== 'string' || !t.title.trim() || t.title.length > 300) {
       return { isValid: false, error: `Task at index ${i} has invalid title.` };
     }
@@ -198,7 +214,11 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
   if (!Array.isArray(parsed.protein.entries)) {
     return { isValid: false, error: 'Invalid backup format: "protein.entries" must be an array.' };
   }
+  if (parsed.protein.entries.length > MAX_ARRAY_LENGTH) {
+    return { isValid: false, error: `Protein entries array exceeds maximum allowed limit (${MAX_ARRAY_LENGTH} items).` };
+  }
 
+  const proteinIds = new Set<string>();
   const validatedProteinEntries: ProteinEntry[] = [];
   for (let i = 0; i < parsed.protein.entries.length; i++) {
     const e = parsed.protein.entries[i];
@@ -208,6 +228,11 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     if (typeof e.id !== 'string' || !e.id.trim()) {
       return { isValid: false, error: `Protein entry at index ${i} has invalid id.` };
     }
+    const cleanProteinId = String(e.id).trim();
+    if (proteinIds.has(cleanProteinId)) {
+      return { isValid: false, error: `Duplicate protein entry ID detected: "${cleanProteinId}".` };
+    }
+    proteinIds.add(cleanProteinId);
     if (!isValidDateString(e.date)) {
       return { isValid: false, error: `Protein entry at index ${i} has invalid date: ${e.date}.` };
     }
@@ -260,7 +285,11 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
   if (!Array.isArray(parsed.expenses.expenses)) {
     return { isValid: false, error: 'Invalid backup format: "expenses.expenses" must be an array.' };
   }
+  if (parsed.expenses.expenses.length > MAX_ARRAY_LENGTH) {
+    return { isValid: false, error: `Expenses array exceeds maximum allowed limit (${MAX_ARRAY_LENGTH} items).` };
+  }
 
+  const expenseIds = new Set<string>();
   const validatedExpenses: Expense[] = [];
   for (let i = 0; i < parsed.expenses.expenses.length; i++) {
     const exp = parsed.expenses.expenses[i];
@@ -270,6 +299,11 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     if (typeof exp.id !== 'string' || !exp.id.trim()) {
       return { isValid: false, error: `Expense at index ${i} has invalid id.` };
     }
+    const cleanExpenseId = String(exp.id).trim();
+    if (expenseIds.has(cleanExpenseId)) {
+      return { isValid: false, error: `Duplicate expense ID detected: "${cleanExpenseId}".` };
+    }
+    expenseIds.add(cleanExpenseId);
     if (!isValidDateString(exp.date)) {
       return { isValid: false, error: `Expense at index ${i} has invalid date: ${exp.date}.` };
     }

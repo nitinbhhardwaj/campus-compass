@@ -224,4 +224,126 @@ describe('dataBackup pure validation', () => {
     expect(constructed.protein.entries.length).toBe(1);
     expect(constructed.expenses.expenses.length).toBe(1);
   });
+
+  it('rejects files exceeding the maximum size limit (5MB)', () => {
+    const oversized = 'a'.repeat(5 * 1024 * 1024 + 1);
+    const result = validateBackupFile(oversized);
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.error).toContain('maximum allowed limit (5MB)');
+    }
+  });
+
+  it('rejects arrays exceeding the maximum array length (10000 items)', () => {
+    const hugeTasks = Array.from({ length: 10_001 }, (_, i) => ({
+      ...validBackup.tasks[0],
+      id: `task-${i}`,
+    }));
+    const backupWithHugeArray = {
+      ...validBackup,
+      tasks: hugeTasks,
+    };
+    const result = validateBackupFile(JSON.stringify(backupWithHugeArray));
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.error).toContain('exceeds maximum allowed limit');
+    }
+  });
+
+  it('rejects duplicate task IDs', () => {
+    const duplicateTaskBackup = {
+      ...validBackup,
+      tasks: [
+        validBackup.tasks[0],
+        { ...validBackup.tasks[0], title: 'Another task with same id' },
+      ],
+    };
+    const result = validateBackupFile(JSON.stringify(duplicateTaskBackup));
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.error).toContain('Duplicate task ID detected');
+    }
+  });
+
+  it('rejects duplicate protein entry IDs', () => {
+    const duplicateProteinBackup = {
+      ...validBackup,
+      protein: {
+        ...validBackup.protein,
+        entries: [
+          validBackup.protein.entries[0],
+          { ...validBackup.protein.entries[0], grams: 30 },
+        ],
+      },
+    };
+    const result = validateBackupFile(JSON.stringify(duplicateProteinBackup));
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.error).toContain('Duplicate protein entry ID detected');
+    }
+  });
+
+  it('rejects duplicate expense IDs', () => {
+    const duplicateExpenseBackup = {
+      ...validBackup,
+      expenses: {
+        ...validBackup.expenses,
+        expenses: [
+          validBackup.expenses.expenses[0],
+          { ...validBackup.expenses.expenses[0], note: 'Different note same id' },
+        ],
+      },
+    };
+    const result = validateBackupFile(JSON.stringify(duplicateExpenseBackup));
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.error).toContain('Duplicate expense ID detected');
+    }
+  });
+
+  it('rejects partially valid data when any single record has invalid fields or wrong types', () => {
+    const partiallyValid = {
+      ...validBackup,
+      tasks: [
+        validBackup.tasks[0],
+        {
+          ...validBackup.tasks[0],
+          id: 't-2',
+          priority: 5 as unknown as 1,
+        },
+      ],
+    };
+    const result = validateBackupFile(JSON.stringify(partiallyValid));
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.error).toContain('invalid priority');
+    }
+  });
+
+  it('rejects wrong types for numeric or boolean fields', () => {
+    const wrongTypeAmount = {
+      ...validBackup,
+      expenses: {
+        ...validBackup.expenses,
+        expenses: [
+          {
+            ...validBackup.expenses.expenses[0],
+            amountPaise: '5000' as unknown as number,
+          },
+        ],
+      },
+    };
+    expect(validateBackupFile(JSON.stringify(wrongTypeAmount)).isValid).toBe(false);
+
+    const wrongTypeCompleted = {
+      ...validBackup,
+      tasks: [
+        {
+          ...validBackup.tasks[0],
+          completed: 'false' as unknown as boolean,
+        },
+      ],
+    };
+    expect(validateBackupFile(JSON.stringify(wrongTypeCompleted)).isValid).toBe(false);
+  });
 });
