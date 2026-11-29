@@ -220,7 +220,7 @@ All screens and feature modules are built using atomic, decoupled UI components:
 
 ## Testing and Verification
 
-The codebase includes **184 unit tests** across **19 test suites** powered by **Vitest**, covering domain logic, boundary conditions, input parsers, intent safety gates, storage resilience, undo lifecycles, and backup validations:
+The codebase includes **201 unit tests** across **19 test suites** powered by **Vitest**, covering domain logic, boundary conditions, input parsers, intent safety gates, storage resilience, undo lifecycles, and backup validations:
 
 ```bash
 # Run the complete unit test suite
@@ -239,13 +239,13 @@ npm run check
 - **Expenses Logic (15 tests):** Float-safe string-to-paise parser (`"12.5"` $\to$ 1250, `"100"` $\to$ 10000, `"0.75"` $\to$ 75), INR formatting, monthly totals, category totals, remaining budget, uncapped budget percentages, budget status transitions (ok, warning $\ge 80\%$, over $> 100\%$), category warning detection.
 - **Suggestion Engine and Rules (29 tests):** Diet-specific food recommendations for veg, egg, and non-veg, numerical boundaries (hour 17 vs 18, 59% vs 60%, 79% vs 80%, 2 vs 3 overdue tasks, 4 vs 5 study completions), severity ranking order (`warning` $>$ `nudge` $>$ `info`), max-3 capping, and empty state output.
 - **Assistant Intent Validation and Injection Defense (22 tests):** Wake word stripping (`hey Nova`), discriminated union intent parsing (`add_task`, `add_expense`, `add_protein`, `clarify`), prompt-injection sanitization, malformed JSON protection, dropping unauthorized intent types, real Gregorian calendar date validation, preserving explicit user entries regardless of diet, and the 5-intent burst cap.
-- **Undo Logic (6 tests):** Non-blocking deletion, 6-second expiration boundary, list removal, and exact item restoration preserving streak completion dates.
-- **Data Backup and Validation (11 tests):** Schema integrity, JSON parsing safety, prototype pollution prevention, script and HTML injection defense, and Gregorian date sanity checking.
-- **Storage Resilience (4 tests):** Safe fallback to in-memory storage upon `QuotaExceededError` or privacy-mode storage blocks, emitting visible degradation warnings.
-- **Error Boundary (3 tests):** React error boundary crash interception, recovery UI rendering, and diagnostic logging.
+- **Undo Logic (10 tests):** Non-blocking deletion, 6-second expiration boundary, rapid consecutive deletions, navigation/reload persistence, list removal, and exact item restoration preserving streak completion dates.
+- **Data Backup and Validation (18 tests):** Schema integrity, JSON parsing safety, 5MB file size limit, array length boundary caps, duplicate ID rejection, prototype pollution prevention, script and HTML injection defense, and Gregorian date sanity checking.
+- **Storage Resilience (7 tests):** Safe fallback to in-memory storage upon `QuotaExceededError` or privacy-mode storage blocks, single-warning deduplication, and in-memory backup export integrity.
+- **Error Boundary (5 tests):** React error boundary crash interception, recovery UI rendering, destructive wipe confirmation prompt, and diagnostic logging.
 - **Example Data (5 tests):** Coherent student schedule generation, ID tagging with `example-` prefixes, selective filtering, and active presence checks.
 - **LLM Providers (6 tests):** `FetchLLMProvider` HTTP dispatch, context forwarding, and friendly model-unavailable (404) error handling; `MockLLMProvider` canned and custom parser behavior.
-- **Storage Repositories (17 tests):** Async CRUD operations for Task, Protein, Expense, and Assistant Settings safeStorage adapters, plus backward-compatible migration defaulting old storage without dietPreference to veg.
+- **Storage Repositories (18 tests):** Async CRUD operations for Task, Protein, Expense, and Assistant Settings safeStorage adapters, pre-existing legacy data preservation, plus backward-compatible migration defaulting old storage without dietPreference to veg.
 - **Date Utilities (5 tests):** Deterministic short date formatting (`formatShortDate`), local date formatting, and week range calculation.
 - **Serverless Parser Endpoint (4 tests):** Configurable `GEMINI_MODEL`, `x-goog-api-key` header transport, safe model-unavailable 404 response, and non-sensitive error logging for Google's Gemini API.
 - **Anti-Corruption and Execution Adapters (3 tests):** `buildDaySnapshot` end-to-end integration and `executeIntents` mapping from assistant intents to domain DTOs without side effects.

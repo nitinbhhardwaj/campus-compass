@@ -96,4 +96,48 @@ describe('LocalStorageTaskRepository', () => {
     const tasks = await repo.getTasks();
     expect(tasks.some((t) => t.id === 'task-to-delete')).toBe(false);
   });
+
+  it('loads existing user tasks and habit streak data without loss or regression', async () => {
+    // Simulate pre-existing tasks stored in localStorage prior to seed-data removal
+    const existingUserData: Task[] = [
+      {
+        id: 'legacy-user-task-1',
+        title: 'Algorithms Homework 3',
+        category: 'study',
+        priority: 1,
+        dueDate: '2026-11-30',
+        recurrence: 'none',
+        completed: false,
+        completedDates: [],
+        createdAt: '2026-11-20T10:00:00.000Z',
+      },
+      {
+        id: 'legacy-user-task-2',
+        title: 'Morning 5km Run',
+        category: 'gym',
+        priority: 2,
+        dueDate: '2026-11-26',
+        recurrence: 'daily',
+        completed: true,
+        completedDates: ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'],
+        createdAt: '2026-11-19T06:00:00.000Z',
+      },
+    ];
+
+    mockStorage[testKey] = JSON.stringify(existingUserData);
+
+    const repo = new LocalStorageTaskRepository(testKey);
+    const loadedTasks = await repo.getTasks();
+
+    expect(loadedTasks).toHaveLength(2);
+    expect(loadedTasks[0].id).toBe('legacy-user-task-1');
+    expect(loadedTasks[1].id).toBe('legacy-user-task-2');
+    expect(loadedTasks[1].completedDates).toEqual([
+      '2026-11-23',
+      '2026-11-24',
+      '2026-11-25',
+      '2026-11-26',
+    ]);
+    expect(loadedTasks[1].recurrence).toBe('daily');
+  });
 });

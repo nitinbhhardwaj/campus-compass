@@ -72,4 +72,73 @@ describe('SafeStorage resilience', () => {
     storage.clear();
     expect(storage.getItem('k1')).toBeNull();
   });
+
+  it('emits warning only once to listeners across repeated failed setItem attempts', () => {
+    const storage = new SafeStorage();
+    let notificationCount = 0;
+    storage.subscribe((warning) => {
+      if (warning) notificationCount++;
+    });
+
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+
+    // Write multiple items after degradation
+    storage.setItem('item_1', 'val_1');
+    storage.setItem('item_2', 'val_2');
+    storage.setItem('item_3', 'val_3');
+
+    // Warning must only be emitted once
+    expect(notificationCount).toBe(1);
+    expect(storage.getWarning()).toBe("Storage full. Changes won't be saved after refresh.");
+    // All items remain accessible in memory
+    expect(storage.getItem('item_1')).toBe('val_1');
+    expect(storage.getItem('item_2')).toBe('val_2');
+    expect(storage.getItem('item_3')).toBe('val_3');
+  });
+
+  it('retains in-memory data for backup export when degraded', () => {
+    const storage = new SafeStorage();
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+
+    const tasksPayload = JSON.stringify([
+      {
+        id: 'task-degraded-1',
+        title: 'Complete lab report',
+        category: 'study',
+        priority: 1,
+        dueDate: '2026-11-28',
+        recurrence: 'none',
+        completed: false,
+        completedDates: [],
+        createdAt: '2026-11-20T10:00:00Z',
+      },
+    ]);
+
+    storage.setItem('campus_compass_tasks_v1', tasksPayload);
+
+    // Verify data can be retrieved from safeStorage to generate a backup
+    const exportedRaw = storage.getItem('campus_compass_tasks_v1');
+    expect(exportedRaw).not.toBeNull();
+    const parsed = JSON.parse(exportedRaw!);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].title).toBe('Complete lab report');
+  });
+
+  it('functions safely when localStorage throws on every operation', () => {
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+
+    const storage = new SafeStorage();
+    storage.setItem('session_key', 'in_memory_val');
+    expect(storage.getItem('session_key')).toBe('in_memory_val');
+    expect(storage.getWarning()).not.toBeNull();
+  });
 });
