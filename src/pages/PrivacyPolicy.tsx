@@ -51,7 +51,7 @@ export const PrivacyPolicy: React.FC = () => {
           </h2>
           <ul style={{ margin: '8px 0 0', paddingLeft: '20px' }}>
             <li><strong>Tasks:</strong> Titles, categories (study, gym, skincare, chore, other), priorities (1 to 3), due dates, recurrence rules, and completion logs.</li>
-            <li><strong>Protein Tracker:</strong> Body weight, daily protein goals, timestamped entries with gram amounts, and meal descriptions.</li>
+            <li><strong>Protein Tracker:</strong> Body weight, daily protein goals, timestamped entries with gram amounts, meal descriptions, and dietary preferences (veg, eggetarian, non-veg).</li>
             <li><strong>Expense Tracker:</strong> Dates, integer amounts in paise, spending categories, notes, and monthly budget limits.</li>
             <li><strong>Assistant Settings:</strong> Preferred wake name, voice response toggle, and speech recognition language preference.</li>
           </ul>

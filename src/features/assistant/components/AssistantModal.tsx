@@ -53,6 +53,7 @@ export const AssistantModal: React.FC<AssistantModalProps> = ({
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const modalContainerRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -64,6 +65,35 @@ export const AssistantModal: React.FC<AssistantModalProps> = ({
           setIsSettingsOpen(false);
         } else {
           onClose();
+        }
+        return;
+      }
+
+      if (e.key === 'Tab' && modalContainerRef.current) {
+        const visibleFocusables = Array.from(
+          modalContainerRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])'
+          )
+        ).filter((el: HTMLElement) => el.offsetParent !== null);
+
+        if (visibleFocusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+
+        const first = visibleFocusables[0] as HTMLElement;
+        const last = visibleFocusables[visibleFocusables.length - 1] as HTMLElement;
+
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
         }
       }
     };
@@ -139,6 +169,7 @@ export const AssistantModal: React.FC<AssistantModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={modalContainerRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="assistant-modal-title"
