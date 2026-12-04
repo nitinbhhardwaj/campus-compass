@@ -10,6 +10,8 @@ import {
   validateProteinSettings,
   presetsForDiet,
   getLast7DaysProtein,
+  MAX_PROTEIN_ENTRY_GRAMS,
+  validateProteinEntryInput,
 } from './proteinLogic';
 
 describe('proteinLogic pure functions', () => {
@@ -223,6 +225,22 @@ describe('proteinLogic pure functions', () => {
       expect(result.length).toBe(7);
       expect(result[0].date).toBe('2026-02-25');
       expect(result[6].date).toBe('2026-03-03');
+    });
+  });
+
+  describe('validateProteinEntryInput with shared MAX_PROTEIN_ENTRY_GRAMS', () => {
+    it('rejects a 600g custom entry consistently with backup validation', () => {
+      expect(MAX_PROTEIN_ENTRY_GRAMS).toBe(500);
+      const res = validateProteinEntryInput('Massive Shake', '600');
+      expect(res.isValid).toBe(false);
+      expect(res.error).toContain(String(MAX_PROTEIN_ENTRY_GRAMS));
+    });
+
+    it('accepts an entry up to MAX_PROTEIN_ENTRY_GRAMS', () => {
+      const res = validateProteinEntryInput('Bulk Meal Prep', String(MAX_PROTEIN_ENTRY_GRAMS));
+      expect(res.isValid).toBe(true);
+      expect(res.grams).toBe(MAX_PROTEIN_ENTRY_GRAMS);
+      expect(res.label).toBe('Bulk Meal Prep');
     });
   });
 });

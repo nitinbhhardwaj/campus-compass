@@ -6,11 +6,13 @@ import {
   validateBackupFile,
   downloadBackupFile,
   createBackupData,
+  MAX_BACKUP_SIZE_BYTES,
 } from '../lib/dataBackup';
 import { Task } from '../types/task';
 import { ProteinEntry, ProteinSettings } from '../features/protein/types/protein';
 import { Expense, ExpenseSettings } from '../features/expenses/types/expense';
 import { AssistantSettings } from '../features/assistant/types/assistant';
+import { ThemeMode } from '../lib/theme';
 import { formatShortDate } from '../lib/dateUtils';
 
 interface SettingsModalProps {
@@ -22,6 +24,7 @@ interface SettingsModalProps {
   expenses: Expense[];
   expenseSettings: ExpenseSettings;
   assistantSettings?: AssistantSettings;
+  theme?: ThemeMode;
   onImportData: (backup: CampusCompassBackup) => Promise<void>;
   onClearAllData: () => Promise<void>;
   onLoadExampleData: () => Promise<void>;
@@ -38,6 +41,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   expenses,
   expenseSettings,
   assistantSettings,
+  theme,
   onImportData,
   onClearAllData,
   onLoadExampleData,
@@ -91,6 +95,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       expenses,
       expenseSettings,
       assistantSettings,
+      theme,
     });
     downloadBackupFile(backup);
   };
@@ -102,6 +107,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setImportSummary(null);
     setPendingBackup(null);
     if (!file) return;
+
+    if (file.size > MAX_BACKUP_SIZE_BYTES) {
+      setImportError('File size exceeds maximum allowed limit (5MB).');
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -132,7 +142,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       console.error(err);
-      setImportError('Failed to apply imported data.');
+      const message = err instanceof Error && err.message ? err.message : 'Failed to apply imported data.';
+      setImportError(message);
     } finally {
       setIsImporting(false);
     }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ProteinEntry, CreateProteinEntryDTO, DietPreference } from '../types/protein';
 import { PROTEIN_PRESETS } from '../constants/presets';
-import { presetsForDiet } from '../logic/proteinLogic';
+import { presetsForDiet, MAX_PROTEIN_ENTRY_GRAMS, validateProteinEntryInput } from '../logic/proteinLogic';
 import { isExampleItem } from '../../../lib/exampleData';
 
 interface ProteinCardProps {
@@ -35,16 +35,20 @@ export const ProteinCard: React.FC<ProteinCardProps> = ({
   const [showCustom, setShowCustom] = useState(false);
   const [customLabel, setCustomLabel] = useState('');
   const [customGrams, setCustomGrams] = useState('');
+  const [customError, setCustomError] = useState<string | null>(null);
 
   const fillPercent = Math.min(100, Math.max(0, progress));
   const visiblePresets = presetsForDiet(PROTEIN_PRESETS, dietPreference);
 
   const handleCustomSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const grams = parseFloat(customGrams);
-    const label = customLabel.trim();
-    if (!label || isNaN(grams) || grams <= 0) return;
-    await onAddEntry({ date: today, grams, label });
+    const validated = validateProteinEntryInput(customLabel, customGrams);
+    if (!validated.isValid) {
+      setCustomError(validated.error || 'Invalid protein entry.');
+      return;
+    }
+    setCustomError(null);
+    await onAddEntry({ date: today, grams: validated.grams, label: validated.label });
     setCustomLabel('');
     setCustomGrams('');
     setShowCustom(false);
@@ -196,48 +200,57 @@ export const ProteinCard: React.FC<ProteinCardProps> = ({
       </div>
 
       {showCustom && (
-        <form onSubmit={handleCustomSubmit} style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-          <input
-            type="text"
-            placeholder="Food name"
-            value={customLabel}
-            onChange={(e) => setCustomLabel(e.target.value)}
-            required
-            style={{
-              flex: 1,
-              padding: '6px 10px',
-              border: '2px solid var(--ink)',
-              borderRadius: '4px',
-              background: 'var(--surface)',
-              color: 'var(--text)',
-              font: '14px "Hanken Grotesk", sans-serif',
-            }}
-          />
-          <input
-            type="number"
-            step="0.5"
-            placeholder="g"
-            value={customGrams}
-            onChange={(e) => setCustomGrams(e.target.value)}
-            required
-            style={{
-              width: '64px',
-              padding: '6px 8px',
-              border: '2px solid var(--ink)',
-              borderRadius: '4px',
-              background: 'var(--surface)',
-              color: 'var(--text)',
-              font: '14px "Hanken Grotesk", sans-serif',
-            }}
-          />
-          <button
-            type="submit"
-            className="chip active"
-            style={{ minHeight: '44px', padding: '0 14px', fontSize: '13px' }}
-          >
-            Add
-          </button>
-        </form>
+        <div style={{ marginTop: '12px' }}>
+          {customError && (
+            <div className="warn" role="alert" style={{ marginBottom: '8px', fontSize: '13px' }}>
+              {customError}
+            </div>
+          )}
+          <form onSubmit={handleCustomSubmit} style={{ display: 'flex', gap: '8px' }}>
+            <input
+              type="text"
+              placeholder="Food name"
+              value={customLabel}
+              onChange={(e) => setCustomLabel(e.target.value)}
+              required
+              style={{
+                flex: 1,
+                padding: '6px 10px',
+                border: '2px solid var(--ink)',
+                borderRadius: '4px',
+                background: 'var(--surface)',
+                color: 'var(--text)',
+                font: '14px "Hanken Grotesk", sans-serif',
+              }}
+            />
+            <input
+              type="number"
+              step="0.5"
+              min="0.5"
+              max={MAX_PROTEIN_ENTRY_GRAMS}
+              placeholder="g"
+              value={customGrams}
+              onChange={(e) => setCustomGrams(e.target.value)}
+              required
+              style={{
+                width: '64px',
+                padding: '6px 8px',
+                border: '2px solid var(--ink)',
+                borderRadius: '4px',
+                background: 'var(--surface)',
+                color: 'var(--text)',
+                font: '14px "Hanken Grotesk", sans-serif',
+              }}
+            />
+            <button
+              type="submit"
+              className="chip active"
+              style={{ minHeight: '44px', padding: '0 14px', fontSize: '13px' }}
+            >
+              Add
+            </button>
+          </form>
+        </div>
       )}
 
       {isLogOpen && (

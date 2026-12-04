@@ -1,6 +1,45 @@
 import { ProteinEntry, ProteinSettings, DietPreference } from '../types/protein';
 import { ProteinPreset } from '../constants/presets';
 
+export const MAX_PROTEIN_ENTRY_GRAMS = 500;
+
+export interface ProteinEntryValidationResult {
+  isValid: boolean;
+  label: string;
+  grams: number;
+  error?: string;
+}
+
+/**
+ * Pure function: Validates a custom protein entry input against the shared maximum limit.
+ */
+export function validateProteinEntryInput(
+  rawLabel: string,
+  rawGrams: string | number
+): ProteinEntryValidationResult {
+  const label = rawLabel.trim();
+  const grams = typeof rawGrams === 'number' ? rawGrams : parseFloat(rawGrams);
+
+  if (!label) {
+    return { isValid: false, label: '', grams: 0, error: 'Food name is required.' };
+  }
+  if (label.length > 200) {
+    return { isValid: false, label, grams: 0, error: 'Food name must be 200 characters or less.' };
+  }
+  if (!Number.isFinite(grams) || grams <= 0) {
+    return { isValid: false, label, grams: 0, error: 'Grams must be greater than 0.' };
+  }
+  if (grams > MAX_PROTEIN_ENTRY_GRAMS) {
+    return {
+      isValid: false,
+      label,
+      grams,
+      error: `Protein entry cannot exceed ${MAX_PROTEIN_ENTRY_GRAMS}g.`,
+    };
+  }
+  return { isValid: true, label, grams };
+}
+
 /**
  * Pure function: Calculates the default daily protein goal (in grams) based on body weight.
  * Multiplier is 1.6g per kg of body weight, rounded to the nearest integer.

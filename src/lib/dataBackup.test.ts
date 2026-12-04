@@ -346,4 +346,74 @@ describe('dataBackup pure validation', () => {
     };
     expect(validateBackupFile(JSON.stringify(wrongTypeCompleted)).isValid).toBe(false);
   });
+
+  it('rejects an invalid assistant block instead of passing it through unchecked', () => {
+    const nonObjectAssistant = {
+      ...validBackup,
+      assistant: 'Nova',
+    };
+    expect(validateBackupFile(JSON.stringify(nonObjectAssistant)).isValid).toBe(false);
+
+    const hostileAssistantName = {
+      ...validBackup,
+      assistant: {
+        assistantName: '<script>alert(1)</script>',
+        voiceReplyEnabled: false,
+        recognitionLanguage: 'en-IN',
+      },
+    };
+    expect(validateBackupFile(JSON.stringify(hostileAssistantName)).isValid).toBe(false);
+
+    const badVoiceFlag = {
+      ...validBackup,
+      assistant: {
+        assistantName: 'Nova',
+        voiceReplyEnabled: 'yes',
+        recognitionLanguage: 'en-IN',
+      },
+    };
+    expect(validateBackupFile(JSON.stringify(badVoiceFlag)).isValid).toBe(false);
+
+    const badLanguage = {
+      ...validBackup,
+      assistant: {
+        assistantName: 'Nova',
+        voiceReplyEnabled: true,
+        recognitionLanguage: 'invalid language <script>',
+      },
+    };
+    expect(validateBackupFile(JSON.stringify(badLanguage)).isValid).toBe(false);
+  });
+
+  it('validates theme values and rejects invalid themes', () => {
+    const validWithTheme = {
+      ...validBackup,
+      theme: 'dark',
+    };
+    const res = validateBackupFile(JSON.stringify(validWithTheme));
+    expect(res.isValid).toBe(true);
+
+    const invalidTheme = {
+      ...validBackup,
+      theme: 'violet',
+    };
+    expect(validateBackupFile(JSON.stringify(invalidTheme)).isValid).toBe(false);
+  });
+
+  it('rejects a 600g protein entry in backup validation', () => {
+    const overLimitBackup = {
+      ...validBackup,
+      protein: {
+        ...validBackup.protein,
+        entries: [
+          {
+            ...validBackup.protein.entries[0],
+            grams: 600,
+          },
+        ],
+      },
+    };
+    const result = validateBackupFile(JSON.stringify(overLimitBackup));
+    expect(result.isValid).toBe(false);
+  });
 });

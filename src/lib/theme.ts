@@ -1,20 +1,25 @@
 import { useState, useEffect } from 'react';
+import { safeStorage } from './storage/safeStorage';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-const THEME_STORAGE_KEY = 'campus_compass_theme_v1';
+export const THEME_STORAGE_KEY = 'campus_compass_theme_v1';
 
 export function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'system';
-  const stored = window.localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
+  const stored = safeStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
   if (stored === 'light' || stored === 'dark' || stored === 'system') {
     return stored;
   }
   return 'system';
 }
 
+export function saveStoredTheme(theme: ThemeMode): void {
+  safeStorage.setItem(THEME_STORAGE_KEY, theme);
+}
+
 export function applyTheme(mode: ThemeMode) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
   const isDark =
     mode === 'dark' ||
@@ -34,7 +39,7 @@ export function useTheme() {
 
   useEffect(() => {
     applyTheme(theme);
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    saveStoredTheme(theme);
 
     if (theme === 'system') {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');

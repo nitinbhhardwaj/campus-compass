@@ -32,15 +32,18 @@ import { UndoToast } from './components/UndoToast';
 import { FirstRunPanel } from './components/FirstRunPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { CampusCompassBackup } from './lib/dataBackup';
-import { clearAllAppData } from './app/dataManagement';
+import { clearAllAppData, importAppData } from './app/dataManagement';
 import { generateExampleData, hasAnyExampleData, isExampleItem } from './lib/exampleData';
 import { safeStorage } from './lib/storage/safeStorage';
 import { taskRepository as defaultTaskRepo } from './lib/storage/localTaskRepository';
 import { proteinRepository as defaultProteinRepo } from './lib/storage/localProteinRepository';
 import { expenseRepository as defaultExpenseRepo } from './lib/storage/localExpenseRepository';
+import { LocalAssistantRepository } from './features/assistant/storage/localAssistantRepository';
+
+const defaultAssistantRepo = new LocalAssistantRepository();
 
 export default function App() {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme, toggleTheme } = useTheme();
 
   const {
     tasks,
@@ -159,49 +162,17 @@ export default function App() {
   }, []);
 
   const handleImportData = async (backup: CampusCompassBackup) => {
-    // Snapshot existing data for transactional rollback
-    const previousTasks = await defaultTaskRepo.getTasks();
-    const previousProteinSettings = await defaultProteinRepo.getSettings();
-    const previousProteinEntries = await defaultProteinRepo.getEntries();
-    const previousExpenseSettings = await defaultExpenseRepo.getSettings();
-    const previousExpenses = await defaultExpenseRepo.getExpenses();
-
-    try {
-      safeStorage.clear();
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.clear();
-        } catch {
-          // Ignore
-        }
-      }
-      for (const t of backup.tasks) {
-        await defaultTaskRepo.saveTask(t);
-      }
-      await defaultProteinRepo.saveSettings(backup.protein.settings);
-      for (const p of backup.protein.entries) {
-        await defaultProteinRepo.saveEntry(p);
-      }
-      await defaultExpenseRepo.saveSettings(backup.expenses.settings);
-      for (const exp of backup.expenses.expenses) {
-        await defaultExpenseRepo.saveExpense(exp);
-      }
-      await refreshTasks();
-      await refreshProtein();
-      await refreshExpenses();
-    } catch (err) {
-      // Rollback to prior state if saving any record fails
-      safeStorage.clear();
-      for (const t of previousTasks) await defaultTaskRepo.saveTask(t);
-      await defaultProteinRepo.saveSettings(previousProteinSettings);
-      for (const p of previousProteinEntries) await defaultProteinRepo.saveEntry(p);
-      await defaultExpenseRepo.saveSettings(previousExpenseSettings);
-      for (const exp of previousExpenses) await defaultExpenseRepo.saveExpense(exp);
-      await refreshTasks();
-      await refreshProtein();
-      await refreshExpenses();
-      throw err;
-    }
+    await importAppData(backup, {
+      taskRepo: defaultTaskRepo,
+      proteinRepo: defaultProteinRepo,
+      expenseRepo: defaultExpenseRepo,
+      assistantRepo: defaultAssistantRepo,
+      refreshTasks,
+      refreshProtein,
+      refreshExpenses,
+      refreshAssistant: refreshAssistantSettings,
+      onRestoreTheme: setTheme,
+    });
   };
 
   const handleClearAllData = async () => {
@@ -661,6 +632,7 @@ export default function App() {
         expenses={allExpenses}
         expenseSettings={expenseSettings}
         assistantSettings={assistantSettings}
+        theme={theme}
         onImportData={handleImportData}
         onClearAllData={handleClearAllData}
         onLoadExampleData={handleLoadExampleData}

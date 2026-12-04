@@ -1,7 +1,9 @@
 import { Task, TaskCategory } from '../types/task';
 import { ProteinEntry, ProteinSettings, DietPreference } from '../features/protein/types/protein';
+import { MAX_PROTEIN_ENTRY_GRAMS } from '../features/protein/logic/proteinLogic';
 import { Expense, ExpenseCategory, ExpenseSettings } from '../features/expenses/types/expense';
 import { AssistantSettings } from '../features/assistant/types/assistant';
+import { ThemeMode } from './theme';
 
 export interface CampusCompassBackup {
   version: 1;
@@ -16,6 +18,7 @@ export interface CampusCompassBackup {
     settings: ExpenseSettings;
   };
   assistant?: AssistantSettings;
+  theme?: ThemeMode;
 }
 
 export interface BackupSummary {
@@ -47,6 +50,8 @@ const TASK_CATEGORIES: Set<string> = new Set(['study', 'gym', 'skincare', 'chore
 const EXPENSE_CATEGORIES: Set<string> = new Set(['food', 'travel', 'rent', 'subscriptions', 'study', 'other']);
 const DIET_PREFERENCES: Set<string> = new Set(['veg', 'egg', 'non-veg']);
 const RECURRENCES: Set<string> = new Set(['none', 'daily', 'weekly']);
+const THEME_MODES: Set<string> = new Set(['light', 'dark', 'system']);
+const BCP47_LANGUAGE_REGEX = /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/;
 
 function isValidDateString(dateStr: string): boolean {
   if (typeof dateStr !== 'string') return false;
@@ -85,6 +90,7 @@ export function createBackupData(params: {
   expenses: Expense[];
   expenseSettings: ExpenseSettings;
   assistantSettings?: AssistantSettings;
+  theme?: ThemeMode;
   now?: string;
 }): CampusCompassBackup {
   return {
@@ -100,6 +106,7 @@ export function createBackupData(params: {
       settings: params.expenseSettings,
     },
     assistant: params.assistantSettings,
+    theme: params.theme,
   };
 }
 
@@ -112,7 +119,8 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     return { isValid: false, error: 'File content is empty or invalid.' };
   }
 
-  if (rawJsonString.length > MAX_BACKUP_SIZE_BYTES) {
+  const byteLength = new TextEncoder().encode(rawJsonString).length;
+  if (rawJsonString.length > MAX_BACKUP_SIZE_BYTES || byteLength > MAX_BACKUP_SIZE_BYTES) {
     return { isValid: false, error: 'File size exceeds maximum allowed limit (5MB).' };
   }
 
@@ -236,8 +244,11 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     if (!isValidDateString(e.date)) {
       return { isValid: false, error: `Protein entry at index ${i} has invalid date: ${e.date}.` };
     }
-    if (typeof e.grams !== 'number' || !Number.isFinite(e.grams) || e.grams <= 0 || e.grams > 500) {
-      return { isValid: false, error: `Protein entry at index ${i} has invalid grams (must be 0-500g).` };
+    if (typeof e.grams !== 'number' || !Number.isFinite(e.grams) || e.grams <= 0 || e.grams > MAX_PROTEIN_ENTRY_GRAMS) {
+      return {
+        isValid: false,
+        error: `Protein entry at index ${i} has invalid grams (must be 0-${MAX_PROTEIN_ENTRY_GRAMS}g).`,
+      };
     }
     if (typeof e.label !== 'string' || !e.label.trim() || e.label.length > 200) {
       return { isValid: false, error: `Protein entry at index ${i} has invalid label.` };
@@ -367,6 +378,46 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     categoryBudgetsPaise,
   };
 
+  // 4. Validate Assistant Settings (optional for backward compatibility)
+  let validatedAssistant: AssistantSettings | undefined;
+  if (parsed.assistant !== undefined) {
+    const a = parsed.assistant;
+    if (!a || typeof a !== 'object' || Array.isArray(a)) {
+      return { isValid: false, error: 'Invalid backup format: "assistant" must be an object.' };
+    }
+    if (typeof a.assistantName !== 'string' || !a.assistantName.trim() || a.assistantName.trim().length > 50) {
+      return { isValid: false, error: 'Invalid assistant setting: assistantName must be 1 to 50 characters.' };
+    }
+    if (containsHostilePayload(a.assistantName)) {
+      return { isValid: false, error: 'Hostile content detected in assistant settings.' };
+    }
+    if (typeof a.voiceReplyEnabled !== 'boolean') {
+      return { isValid: false, error: 'Invalid assistant setting: voiceReplyEnabled must be a boolean.' };
+    }
+    if (
+      typeof a.recognitionLanguage !== 'string' ||
+      !a.recognitionLanguage.trim() ||
+      a.recognitionLanguage.trim().length > 32 ||
+      !BCP47_LANGUAGE_REGEX.test(a.recognitionLanguage.trim())
+    ) {
+      return { isValid: false, error: 'Invalid assistant setting: recognitionLanguage format is invalid.' };
+    }
+    validatedAssistant = {
+      assistantName: a.assistantName.trim(),
+      voiceReplyEnabled: a.voiceReplyEnabled,
+      recognitionLanguage: a.recognitionLanguage.trim(),
+    };
+  }
+
+  // 5. Validate Theme (optional for backward compatibility)
+  let validatedTheme: ThemeMode | undefined;
+  if (parsed.theme !== undefined) {
+    if (typeof parsed.theme !== 'string' || !THEME_MODES.has(parsed.theme)) {
+      return { isValid: false, error: 'Invalid backup format: theme must be light, dark, or system.' };
+    }
+    validatedTheme = parsed.theme as ThemeMode;
+  }
+
   const cleanData: CampusCompassBackup = {
     version: 1,
     exportedAt: parsed.exportedAt,
@@ -379,7 +430,8 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
       expenses: validatedExpenses,
       settings: validatedExpenseSettings,
     },
-    assistant: parsed.assistant,
+    assistant: validatedAssistant,
+    theme: validatedTheme,
   };
 
   return {
