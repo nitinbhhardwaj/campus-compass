@@ -3,7 +3,8 @@ import { ExpenseRepository } from './expenseRepository';
 import { safeStorage } from './safeStorage';
 
 const EXPENSES_KEY = 'campus_compass_expenses_v1';
-const SETTINGS_KEY = 'campus_compass_expense_settings_v1';
+export const EXPENSE_SETTINGS_KEY = 'campus_compass_expense_settings_v1';
+const SETTINGS_KEY = EXPENSE_SETTINGS_KEY;
 
 export const DEFAULT_EXPENSE_SETTINGS: ExpenseSettings = {
   monthlyBudgetPaise: 1500000, // ₹15,000 default student monthly budget

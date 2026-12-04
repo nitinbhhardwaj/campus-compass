@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { clearAllAppData, importAppData } from './dataManagement';
+import { clearAllAppData, importAppData, loadExampleAppData, removeExampleAppData } from './dataManagement';
 import { taskRepository } from '../lib/storage/localTaskRepository';
-import { proteinRepository } from '../lib/storage/localProteinRepository';
-import { expenseRepository } from '../lib/storage/localExpenseRepository';
+import { proteinRepository, DEFAULT_PROTEIN_SETTINGS } from '../lib/storage/localProteinRepository';
+import { expenseRepository, DEFAULT_EXPENSE_SETTINGS } from '../lib/storage/localExpenseRepository';
 import { LocalAssistantRepository } from '../features/assistant/storage/localAssistantRepository';
 import { safeStorage } from '../lib/storage/safeStorage';
 import { createBackupData, validateBackupFile } from '../lib/dataBackup';
@@ -385,5 +385,121 @@ describe('app data management orchestration', () => {
     });
     expect(rolledBackTheme).toBe('light');
     expect(getInitialTheme()).toBe('light');
+  });
+
+  it('restores personal settings and preserves personal items when loading then removing example data', async () => {
+    const personalTask = {
+      id: 'personal-task-1',
+      title: 'Personal Thesis Draft',
+      category: 'study' as const,
+      priority: 1 as const,
+      dueDate: '2026-12-01',
+      recurrence: 'none' as const,
+      completed: false,
+      createdAt: '2026-12-01T07:00:00.000Z',
+    };
+    const personalProteinSettings = {
+      bodyWeightKg: 82,
+      goalGrams: 140,
+      dietPreference: 'non-veg' as const,
+    };
+    const personalProteinEntry = {
+      id: 'personal-prot-1',
+      date: '2026-12-01',
+      grams: 32,
+      label: 'Personal Chicken Meal',
+      createdAt: '2026-12-01T12:00:00.000Z',
+    };
+    const personalExpenseSettings = {
+      monthlyBudgetPaise: 2500000,
+      categoryBudgetsPaise: {
+        food: 900000,
+        travel: 300000,
+        rent: 800000,
+        subscriptions: 150000,
+        study: 250000,
+        other: 100000,
+      },
+    };
+    const personalExpense = {
+      id: 'personal-exp-1',
+      date: '2026-12-01',
+      amountPaise: 32000,
+      category: 'food' as const,
+      note: 'Personal Groceries',
+      createdAt: '2026-12-01T15:00:00.000Z',
+    };
+
+    await taskRepository.saveTask(personalTask);
+    await proteinRepository.saveSettings(personalProteinSettings);
+    await proteinRepository.saveEntry(personalProteinEntry);
+    await expenseRepository.saveSettings(personalExpenseSettings);
+    await expenseRepository.saveExpense(personalExpense);
+
+    await loadExampleAppData({
+      today: '2026-12-01',
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    // Loading twice should not overwrite the pre-example personal snapshot
+    await loadExampleAppData({
+      today: '2026-12-01',
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    await removeExampleAppData({
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    expect(await taskRepository.getTasks()).toEqual([personalTask]);
+    expect(await proteinRepository.getEntries()).toEqual([personalProteinEntry]);
+    expect(await expenseRepository.getExpenses()).toEqual([personalExpense]);
+    expect(await proteinRepository.getSettings()).toEqual(personalProteinSettings);
+    expect(await expenseRepository.getSettings()).toEqual(personalExpenseSettings);
+  });
+
+  it('returns to true defaults when loading then removing example data with no prior personal data', async () => {
+    await loadExampleAppData({
+      today: '2026-12-01',
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    await removeExampleAppData({
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    expect(await taskRepository.getTasks()).toEqual([]);
+    expect(await proteinRepository.getEntries()).toEqual([]);
+    expect(await expenseRepository.getExpenses()).toEqual([]);
+    expect(await proteinRepository.getSettings()).toEqual(DEFAULT_PROTEIN_SETTINGS);
+    expect(await expenseRepository.getSettings()).toEqual(DEFAULT_EXPENSE_SETTINGS);
+    expect(mockStorage['campus_compass_protein_settings_v1']).toBeUndefined();
+    expect(mockStorage['campus_compass_expense_settings_v1']).toBeUndefined();
+    expect(mockStorage['campus_compass_example_settings_snapshot_v1']).toBeUndefined();
   });
 });

@@ -32,8 +32,8 @@ import { UndoToast } from './components/UndoToast';
 import { FirstRunPanel } from './components/FirstRunPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { CampusCompassBackup } from './lib/dataBackup';
-import { clearAllAppData, importAppData } from './app/dataManagement';
-import { generateExampleData, hasAnyExampleData, isExampleItem } from './lib/exampleData';
+import { clearAllAppData, importAppData, loadExampleAppData, removeExampleAppData } from './app/dataManagement';
+import { hasAnyExampleData } from './lib/exampleData';
 import { safeStorage } from './lib/storage/safeStorage';
 import { taskRepository as defaultTaskRepo } from './lib/storage/localTaskRepository';
 import { proteinRepository as defaultProteinRepo } from './lib/storage/localProteinRepository';
@@ -194,45 +194,26 @@ export default function App() {
   );
 
   const handleLoadExampleData = async () => {
-    const example = generateExampleData(today);
-    for (const t of example.tasks) {
-      await defaultTaskRepo.saveTask(t);
-    }
-    await defaultProteinRepo.saveSettings(example.protein.settings);
-    for (const p of example.protein.entries) {
-      await defaultProteinRepo.saveEntry(p);
-    }
-    await defaultExpenseRepo.saveSettings(example.expenses.settings);
-    for (const exp of example.expenses.expenses) {
-      await defaultExpenseRepo.saveExpense(exp);
-    }
-    await refreshTasks();
-    await refreshProtein();
-    await refreshExpenses();
+    await loadExampleAppData({
+      today,
+      taskRepo: defaultTaskRepo,
+      proteinRepo: defaultProteinRepo,
+      expenseRepo: defaultExpenseRepo,
+      refreshTasks,
+      refreshProtein,
+      refreshExpenses,
+    });
   };
 
   const handleRemoveExampleData = async () => {
-    const currentTasks = await defaultTaskRepo.getTasks();
-    for (const t of currentTasks) {
-      if (isExampleItem(t.id)) {
-        await defaultTaskRepo.deleteTask(t.id);
-      }
-    }
-    const currentProtein = await defaultProteinRepo.getEntries();
-    for (const p of currentProtein) {
-      if (isExampleItem(p.id)) {
-        await defaultProteinRepo.deleteEntry(p.id);
-      }
-    }
-    const currentExpenses = await defaultExpenseRepo.getExpenses();
-    for (const e of currentExpenses) {
-      if (isExampleItem(e.id)) {
-        await defaultExpenseRepo.deleteExpense(e.id);
-      }
-    }
-    await refreshTasks();
-    await refreshProtein();
-    await refreshExpenses();
+    await removeExampleAppData({
+      taskRepo: defaultTaskRepo,
+      proteinRepo: defaultProteinRepo,
+      expenseRepo: defaultExpenseRepo,
+      refreshTasks,
+      refreshProtein,
+      refreshExpenses,
+    });
   };
 
   interface ActiveUndo {

@@ -3,8 +3,22 @@ import { CampusCompassBackup, validateBackupFile } from '../lib/dataBackup';
 import { TaskRepository } from '../lib/storage/taskRepository';
 import { ProteinRepository } from '../lib/storage/proteinRepository';
 import { ExpenseRepository } from '../lib/storage/expenseRepository';
+import { PROTEIN_SETTINGS_KEY } from '../lib/storage/localProteinRepository';
+import { EXPENSE_SETTINGS_KEY } from '../lib/storage/localExpenseRepository';
 import { AssistantRepository } from '../features/assistant/storage/assistantRepository';
+import { ProteinSettings } from '../features/protein/types/protein';
+import { ExpenseSettings } from '../features/expenses/types/expense';
 import { getInitialTheme, saveStoredTheme, ThemeMode } from '../lib/theme';
+import { generateExampleData, isExampleItem } from '../lib/exampleData';
+
+const EXAMPLE_SETTINGS_SNAPSHOT_KEY = 'campus_compass_example_settings_snapshot_v1';
+
+interface ExampleSettingsSnapshot {
+  hadProteinSettings: boolean;
+  proteinSettings?: ProteinSettings;
+  hadExpenseSettings: boolean;
+  expenseSettings?: ExpenseSettings;
+}
 
 export interface ClearAllDataParams {
   refreshTasks: () => Promise<void>;
@@ -136,4 +150,90 @@ export async function importAppData(
     }
     throw err;
   }
+}
+
+export interface ExampleDataParams {
+  today: string;
+  taskRepo: TaskRepository;
+  proteinRepo: ProteinRepository;
+  expenseRepo: ExpenseRepository;
+  refreshTasks: () => Promise<void>;
+  refreshProtein: () => Promise<void>;
+  refreshExpenses: () => Promise<void>;
+}
+
+export async function loadExampleAppData(params: ExampleDataParams): Promise<void> {
+  // Snapshot user's settings only if a snapshot isn't already active
+  if (safeStorage.getItem(EXAMPLE_SETTINGS_SNAPSHOT_KEY) === null) {
+    const hadProteinSettings = safeStorage.getItem(PROTEIN_SETTINGS_KEY) !== null;
+    const hadExpenseSettings = safeStorage.getItem(EXPENSE_SETTINGS_KEY) !== null;
+    const snapshot: ExampleSettingsSnapshot = {
+      hadProteinSettings,
+      proteinSettings: hadProteinSettings ? await params.proteinRepo.getSettings() : undefined,
+      hadExpenseSettings,
+      expenseSettings: hadExpenseSettings ? await params.expenseRepo.getSettings() : undefined,
+    };
+    safeStorage.setItem(EXAMPLE_SETTINGS_SNAPSHOT_KEY, JSON.stringify(snapshot));
+  }
+
+  const example = generateExampleData(params.today);
+  for (const t of example.tasks) {
+    await params.taskRepo.saveTask(t);
+  }
+  await params.proteinRepo.saveSettings(example.protein.settings);
+  for (const p of example.protein.entries) {
+    await params.proteinRepo.saveEntry(p);
+  }
+  await params.expenseRepo.saveSettings(example.expenses.settings);
+  for (const exp of example.expenses.expenses) {
+    await params.expenseRepo.saveExpense(exp);
+  }
+  await params.refreshTasks();
+  await params.refreshProtein();
+  await params.refreshExpenses();
+}
+
+export async function removeExampleAppData(params: Omit<ExampleDataParams, 'today'>): Promise<void> {
+  const currentTasks = await params.taskRepo.getTasks();
+  for (const t of currentTasks) {
+    if (isExampleItem(t.id)) {
+      await params.taskRepo.deleteTask(t.id);
+    }
+  }
+  const currentProtein = await params.proteinRepo.getEntries();
+  for (const p of currentProtein) {
+    if (isExampleItem(p.id)) {
+      await params.proteinRepo.deleteEntry(p.id);
+    }
+  }
+  const currentExpenses = await params.expenseRepo.getExpenses();
+  for (const e of currentExpenses) {
+    if (isExampleItem(e.id)) {
+      await params.expenseRepo.deleteExpense(e.id);
+    }
+  }
+
+  const rawSnapshot = safeStorage.getItem(EXAMPLE_SETTINGS_SNAPSHOT_KEY);
+  if (rawSnapshot !== null) {
+    try {
+      const snapshot = JSON.parse(rawSnapshot) as ExampleSettingsSnapshot;
+      if (snapshot.hadProteinSettings && snapshot.proteinSettings) {
+        await params.proteinRepo.saveSettings(snapshot.proteinSettings);
+      } else {
+        safeStorage.removeItem(PROTEIN_SETTINGS_KEY);
+      }
+      if (snapshot.hadExpenseSettings && snapshot.expenseSettings) {
+        await params.expenseRepo.saveSettings(snapshot.expenseSettings);
+      } else {
+        safeStorage.removeItem(EXPENSE_SETTINGS_KEY);
+      }
+    } catch {
+      // Ignore malformed snapshot
+    }
+    safeStorage.removeItem(EXAMPLE_SETTINGS_SNAPSHOT_KEY);
+  }
+
+  await params.refreshTasks();
+  await params.refreshProtein();
+  await params.refreshExpenses();
 }

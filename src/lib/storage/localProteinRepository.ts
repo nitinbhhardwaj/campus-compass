@@ -4,7 +4,8 @@ import { safeStorage } from './safeStorage';
 import { defaultGoalFromWeight } from '../../features/protein/logic/proteinLogic';
 
 const ENTRIES_KEY = 'campus_compass_protein_entries_v1';
-const SETTINGS_KEY = 'campus_compass_protein_settings_v1';
+export const PROTEIN_SETTINGS_KEY = 'campus_compass_protein_settings_v1';
+const SETTINGS_KEY = PROTEIN_SETTINGS_KEY;
 
 export const DEFAULT_PROTEIN_SETTINGS: ProteinSettings = {
   bodyWeightKg: 70,
