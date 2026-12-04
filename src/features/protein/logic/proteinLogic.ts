@@ -210,3 +210,42 @@ export function getLast7DaysProtein(
 
   return result;
 }
+
+export interface ProteinSettingsFormState {
+  weightInput: string;
+  goalInput: string;
+  dietInput: DietPreference;
+  isManualOverride: boolean;
+}
+
+export function proteinSettingsEqual(a: ProteinSettings, b: ProteinSettings): boolean {
+  return (
+    a.bodyWeightKg === b.bodyWeightKg &&
+    a.goalGrams === b.goalGrams &&
+    (a.dietPreference || 'veg') === (b.dietPreference || 'veg')
+  );
+}
+
+export function buildProteinFormState(settings: ProteinSettings): ProteinSettingsFormState {
+  return {
+    weightInput: String(settings.bodyWeightKg),
+    goalInput: String(settings.goalGrams),
+    dietInput: settings.dietPreference || 'veg',
+    isManualOverride: settings.goalGrams !== defaultGoalFromWeight(settings.bodyWeightKg),
+  };
+}
+
+/**
+ * Pure function: Resyncs ProteinSettingsModal form state when prop values change,
+ * preserving in-progress edits if props values remain identical.
+ */
+export function syncProteinFormState(
+  prevPropsSettings: ProteinSettings,
+  nextPropsSettings: ProteinSettings,
+  currentFormState: ProteinSettingsFormState
+): ProteinSettingsFormState {
+  if (proteinSettingsEqual(prevPropsSettings, nextPropsSettings)) {
+    return currentFormState;
+  }
+  return buildProteinFormState(nextPropsSettings);
+}

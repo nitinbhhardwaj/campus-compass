@@ -1,6 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ExpenseSettings, ExpenseCategory } from '../types/expense';
-import { rupeeStringToPaise, formatPaiseToRupees } from '../logic/expenseLogic';
+import {
+  rupeeStringToPaise,
+  formatPaiseToRupees,
+  buildExpenseFormState,
+  syncExpenseFormState,
+  ExpenseSettingsFormState,
+} from '../logic/expenseLogic';
 import { Modal } from '../../../components/Modal';
 
 interface ExpenseSettingsModalProps {
@@ -25,24 +31,33 @@ export const ExpenseSettingsModal: React.FC<ExpenseSettingsModalProps> = ({
   onSave,
   onClose,
 }) => {
-  const [monthlyInput, setMonthlyInput] = useState(
-    String(currentSettings.monthlyBudgetPaise / 100)
+  const [formState, setFormState] = useState<ExpenseSettingsFormState>(() =>
+    buildExpenseFormState(currentSettings)
   );
-
-  const [categoryInputs, setCategoryInputs] = useState<Record<ExpenseCategory, string>>(() => {
-    const initial: Record<string, string> = {};
-    for (const cat of CATEGORIES) {
-      const budget = currentSettings.categoryBudgetsPaise?.[cat.key];
-      initial[cat.key] = budget ? String(budget / 100) : '';
-    }
-    return initial as Record<ExpenseCategory, string>;
-  });
+  const prevSettingsRef = useRef<ExpenseSettings>(currentSettings);
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    const prevProps = prevSettingsRef.current;
+    prevSettingsRef.current = currentSettings;
+    setFormState((prevForm) => {
+      const nextForm = syncExpenseFormState(prevProps, currentSettings, prevForm);
+      if (nextForm !== prevForm) {
+        setError(null);
+      }
+      return nextForm;
+    });
+  }, [currentSettings]);
+
+  const { monthlyInput, categoryInputs } = formState;
+
   const handleCategoryChange = (cat: ExpenseCategory, val: string) => {
-    setCategoryInputs((prev) => ({ ...prev, [cat]: val }));
+    setFormState((prev) => ({
+      ...prev,
+      categoryInputs: { ...prev.categoryInputs, [cat]: val },
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -101,7 +116,7 @@ export const ExpenseSettingsModal: React.FC<ExpenseSettingsModalProps> = ({
             type="text"
             inputMode="decimal"
             value={monthlyInput}
-            onChange={(e) => setMonthlyInput(e.target.value)}
+            onChange={(e) => setFormState((prev) => ({ ...prev, monthlyInput: e.target.value }))}
             required
             style={{
               width: '100%',

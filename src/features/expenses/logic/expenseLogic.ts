@@ -1,4 +1,4 @@
-import { Expense, ExpenseCategory } from '../types/expense';
+import { Expense, ExpenseCategory, ExpenseSettings } from '../types/expense';
 import {
   rupeeStringToPaise,
   formatPaiseToRupees,
@@ -134,4 +134,59 @@ export function checkCategoryWarnings(
   }
 
   return warnings;
+}
+
+const ALL_EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'food',
+  'travel',
+  'rent',
+  'subscriptions',
+  'study',
+  'other',
+];
+
+export interface ExpenseSettingsFormState {
+  monthlyInput: string;
+  categoryInputs: Record<ExpenseCategory, string>;
+}
+
+export function expenseSettingsEqual(a: ExpenseSettings, b: ExpenseSettings): boolean {
+  if (a.monthlyBudgetPaise !== b.monthlyBudgetPaise) {
+    return false;
+  }
+  for (const cat of ALL_EXPENSE_CATEGORIES) {
+    const aVal = a.categoryBudgetsPaise?.[cat] ?? 0;
+    const bVal = b.categoryBudgetsPaise?.[cat] ?? 0;
+    if (aVal !== bVal) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function buildExpenseFormState(settings: ExpenseSettings): ExpenseSettingsFormState {
+  const categoryInputs: Record<string, string> = {};
+  for (const cat of ALL_EXPENSE_CATEGORIES) {
+    const budget = settings.categoryBudgetsPaise?.[cat];
+    categoryInputs[cat] = budget ? String(budget / 100) : '';
+  }
+  return {
+    monthlyInput: String(settings.monthlyBudgetPaise / 100),
+    categoryInputs: categoryInputs as Record<ExpenseCategory, string>,
+  };
+}
+
+/**
+ * Pure function: Resyncs ExpenseSettingsModal form state when prop values change,
+ * preserving in-progress edits if props values remain identical.
+ */
+export function syncExpenseFormState(
+  prevPropsSettings: ExpenseSettings,
+  nextPropsSettings: ExpenseSettings,
+  currentFormState: ExpenseSettingsFormState
+): ExpenseSettingsFormState {
+  if (expenseSettingsEqual(prevPropsSettings, nextPropsSettings)) {
+    return currentFormState;
+  }
+  return buildExpenseFormState(nextPropsSettings);
 }

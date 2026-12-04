@@ -10,6 +10,8 @@ import {
   budgetStatus,
   expensesForMonth,
   checkCategoryWarnings,
+  buildExpenseFormState,
+  syncExpenseFormState,
 } from './expenseLogic';
 
 describe('expenseLogic pure functions', () => {
@@ -187,6 +189,51 @@ describe('expenseLogic pure functions', () => {
       expect(studyWarning).toBeDefined();
       expect(studyWarning?.status).toBe('over');
       expect(studyWarning?.percent).toBe(113);
+    });
+  });
+
+  describe('7. syncExpenseFormState modal resync', () => {
+    it('updates local form state when currentSettings prop values change', () => {
+      const initialProps = {
+        monthlyBudgetPaise: 1500000,
+        categoryBudgetsPaise: { food: 600000, travel: 200000 },
+      };
+      const nextProps = {
+        monthlyBudgetPaise: 1200000,
+        categoryBudgetsPaise: { food: 500000, study: 250000 },
+      };
+      const inProgress = buildExpenseFormState(initialProps);
+
+      const synced = syncExpenseFormState(initialProps, nextProps, inProgress);
+      expect(synced.monthlyInput).toBe('12000');
+      expect(synced.categoryInputs.food).toBe('5000');
+      expect(synced.categoryInputs.study).toBe('2500');
+      expect(synced.categoryInputs.travel).toBe('');
+    });
+
+    it('preserves in-progress user edits when prop values are unchanged (even with a new object reference)', () => {
+      const initialProps = {
+        monthlyBudgetPaise: 1500000,
+        categoryBudgetsPaise: { food: 600000, rent: 0 },
+      };
+      const clonedSameProps = {
+        monthlyBudgetPaise: 1500000,
+        categoryBudgetsPaise: { food: 600000 },
+      };
+      const dirtyEdits = {
+        monthlyInput: '18500',
+        categoryInputs: {
+          food: '7000',
+          travel: '',
+          rent: '',
+          subscriptions: '',
+          study: '',
+          other: '',
+        },
+      };
+
+      const synced = syncExpenseFormState(initialProps, clonedSameProps, dirtyEdits);
+      expect(synced).toBe(dirtyEdits);
     });
   });
 });

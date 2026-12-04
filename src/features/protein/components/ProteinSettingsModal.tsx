@@ -1,6 +1,12 @@
-import React, { useState } from 'react';
-import { ProteinSettings, DietPreference } from '../types/protein';
-import { validateProteinSettings, defaultGoalFromWeight } from '../logic/proteinLogic';
+import React, { useState, useEffect, useRef } from 'react';
+import { ProteinSettings } from '../types/protein';
+import {
+  validateProteinSettings,
+  defaultGoalFromWeight,
+  buildProteinFormState,
+  syncProteinFormState,
+  ProteinSettingsFormState,
+} from '../logic/proteinLogic';
 import { Modal } from '../../../components/Modal';
 
 interface ProteinSettingsModalProps {
@@ -16,31 +22,51 @@ export const ProteinSettingsModal: React.FC<ProteinSettingsModalProps> = ({
   onSave,
   onClose,
 }) => {
-  const [weightInput, setWeightInput] = useState(String(currentSettings.bodyWeightKg));
-  const [goalInput, setGoalInput] = useState(String(currentSettings.goalGrams));
-  const [dietInput, setDietInput] = useState<DietPreference>(currentSettings.dietPreference || 'veg');
-  const [isManualOverride, setIsManualOverride] = useState(
-    currentSettings.goalGrams !== defaultGoalFromWeight(currentSettings.bodyWeightKg)
+  const [formState, setFormState] = useState<ProteinSettingsFormState>(() =>
+    buildProteinFormState(currentSettings)
   );
+  const prevSettingsRef = useRef<ProteinSettings>(currentSettings);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    const prevProps = prevSettingsRef.current;
+    prevSettingsRef.current = currentSettings;
+    setFormState((prevForm) => {
+      const nextForm = syncProteinFormState(prevProps, currentSettings, prevForm);
+      if (nextForm !== prevForm) {
+        setErrors({});
+      }
+      return nextForm;
+    });
+  }, [currentSettings]);
+
+  const { weightInput, goalInput, dietInput, isManualOverride } = formState;
+
   const handleWeightChange = (val: string) => {
-    setWeightInput(val);
     const parsed = parseFloat(val);
-    if (!isManualOverride && !isNaN(parsed) && parsed > 0) {
-      setGoalInput(String(defaultGoalFromWeight(parsed)));
-    }
+    setFormState((prev) => ({
+      ...prev,
+      weightInput: val,
+      goalInput:
+        !prev.isManualOverride && !isNaN(parsed) && parsed > 0
+          ? String(defaultGoalFromWeight(parsed))
+          : prev.goalInput,
+    }));
   };
 
   const handleOverrideToggle = (override: boolean) => {
-    setIsManualOverride(override);
-    if (!override) {
-      const parsedWeight = parseFloat(weightInput);
-      if (!isNaN(parsedWeight) && parsedWeight > 0) {
-        setGoalInput(String(defaultGoalFromWeight(parsedWeight)));
-      }
-    }
+    setFormState((prev) => {
+      const parsedWeight = parseFloat(prev.weightInput);
+      return {
+        ...prev,
+        isManualOverride: override,
+        goalInput:
+          !override && !isNaN(parsedWeight) && parsedWeight > 0
+            ? String(defaultGoalFromWeight(parsedWeight))
+            : prev.goalInput,
+      };
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -115,7 +141,7 @@ export const ProteinSettingsModal: React.FC<ProteinSettingsModalProps> = ({
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setDietInput(opt.value)}
+                  onClick={() => setFormState((prev) => ({ ...prev, dietInput: opt.value }))}
                   aria-pressed={isActive}
                   style={{
                     flex: 1,
@@ -195,7 +221,7 @@ export const ProteinSettingsModal: React.FC<ProteinSettingsModalProps> = ({
             max="500"
             disabled={!isManualOverride}
             value={goalInput}
-            onChange={(e) => setGoalInput(e.target.value)}
+            onChange={(e) => setFormState((prev) => ({ ...prev, goalInput: e.target.value }))}
             required
             style={{
               width: '100%',

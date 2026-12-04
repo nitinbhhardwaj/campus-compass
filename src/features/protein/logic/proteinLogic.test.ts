@@ -12,6 +12,8 @@ import {
   getLast7DaysProtein,
   MAX_PROTEIN_ENTRY_GRAMS,
   validateProteinEntryInput,
+  buildProteinFormState,
+  syncProteinFormState,
 } from './proteinLogic';
 
 describe('proteinLogic pure functions', () => {
@@ -241,6 +243,36 @@ describe('proteinLogic pure functions', () => {
       expect(res.isValid).toBe(true);
       expect(res.grams).toBe(MAX_PROTEIN_ENTRY_GRAMS);
       expect(res.label).toBe('Bulk Meal Prep');
+    });
+  });
+
+  describe('syncProteinFormState modal resync', () => {
+    it('updates local form state when currentSettings prop values change', () => {
+      const initialProps = { bodyWeightKg: 70, goalGrams: 112, dietPreference: 'veg' as const };
+      const nextProps = { bodyWeightKg: 65, goalGrams: 90, dietPreference: 'egg' as const };
+      const inProgress = buildProteinFormState(initialProps);
+
+      const synced = syncProteinFormState(initialProps, nextProps, inProgress);
+      expect(synced).toEqual({
+        weightInput: '65',
+        goalInput: '90',
+        dietInput: 'egg',
+        isManualOverride: true,
+      });
+    });
+
+    it('preserves in-progress user edits when prop values are unchanged (even with a new object reference)', () => {
+      const initialProps = { bodyWeightKg: 70, goalGrams: 112, dietPreference: 'veg' as const };
+      const clonedSameProps = { bodyWeightKg: 70, goalGrams: 112, dietPreference: 'veg' as const };
+      const dirtyEdits = {
+        weightInput: '76',
+        goalInput: '150',
+        dietInput: 'non-veg' as const,
+        isManualOverride: true,
+      };
+
+      const synced = syncProteinFormState(initialProps, clonedSameProps, dirtyEdits);
+      expect(synced).toBe(dirtyEdits);
     });
   });
 });
