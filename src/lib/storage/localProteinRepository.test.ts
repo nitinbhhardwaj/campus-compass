@@ -102,4 +102,19 @@ describe('LocalStorageProteinRepository', () => {
     expect(loaded.goalGrams).toBe(104);
     expect(loaded.dietPreference).toBe('veg');
   });
+
+  it('does not write default settings back to localStorage when reading after clear', async () => {
+    const repo = new LocalStorageProteinRepository(testEntriesKey, testSettingsKey);
+    await repo.saveSettings({ bodyWeightKg: 80, goalGrams: 128, dietPreference: 'egg' });
+    expect(mockStorage[testSettingsKey]).toBeDefined();
+
+    window.localStorage.clear();
+    const afterClear = await repo.getSettings();
+
+    expect(afterClear.bodyWeightKg).toBe(70);
+    expect(afterClear.goalGrams).toBe(112);
+    expect(afterClear.dietPreference).toBe('veg');
+    expect(mockStorage[testSettingsKey]).toBeUndefined();
+    expect(Object.keys(mockStorage)).toEqual([]);
+  });
 });

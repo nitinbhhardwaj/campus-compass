@@ -91,4 +91,17 @@ describe('LocalStorageExpenseRepository', () => {
     expect(retrieved.monthlyBudgetPaise).toBe(2000000);
     expect(retrieved.categoryBudgetsPaise?.food).toBe(800000);
   });
+
+  it('does not write default settings back to localStorage when reading after clear', async () => {
+    const repo = new LocalStorageExpenseRepository(testExpensesKey, testSettingsKey);
+    await repo.saveSettings({ monthlyBudgetPaise: 2000000, categoryBudgetsPaise: { food: 800000 } });
+    expect(mockStorage[testSettingsKey]).toBeDefined();
+
+    window.localStorage.clear();
+    const afterClear = await repo.getSettings();
+
+    expect(afterClear.monthlyBudgetPaise).toBe(1500000);
+    expect(mockStorage[testSettingsKey]).toBeUndefined();
+    expect(Object.keys(mockStorage)).toEqual([]);
+  });
 });

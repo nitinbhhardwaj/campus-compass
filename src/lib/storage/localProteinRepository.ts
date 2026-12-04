@@ -46,7 +46,6 @@ export class LocalStorageProteinRepository implements ProteinRepository {
     try {
       const raw = safeStorage.getItem(this.settingsKey);
       if (!raw) {
-        this.writeSettings(DEFAULT_PROTEIN_SETTINGS);
         return { ...DEFAULT_PROTEIN_SETTINGS };
       }
       const parsed = JSON.parse(raw);

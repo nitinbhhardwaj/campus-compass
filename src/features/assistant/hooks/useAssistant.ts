@@ -38,6 +38,17 @@ export function useAssistant(
 
   const { speak, isSpeaking, cancel: cancelSpeech, isSupported: isTtsSupported } = useSpeechSynthesis();
 
+  const loadSettings = useCallback(async () => {
+    try {
+      const loaded = await repo.getSettings();
+      setSettings(loaded);
+    } catch (err) {
+      console.error('Failed to load assistant settings:', err);
+    } finally {
+      setIsLoadingSettings(false);
+    }
+  }, [repo]);
+
   // Load Assistant Settings from repository
   useEffect(() => {
     let isMounted = true;
@@ -205,6 +216,7 @@ export function useAssistant(
     openAssistant,
     closeAssistant,
     settings,
+    refreshSettings: loadSettings,
     isLoadingSettings,
     isSettingsOpen,
     setIsSettingsOpen,

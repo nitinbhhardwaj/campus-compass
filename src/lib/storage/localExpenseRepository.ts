@@ -51,13 +51,18 @@ export class LocalStorageExpenseRepository implements ExpenseRepository {
     try {
       const raw = safeStorage.getItem(this.settingsKey);
       if (!raw) {
-        this.writeSettings(DEFAULT_EXPENSE_SETTINGS);
-        return { ...DEFAULT_EXPENSE_SETTINGS };
+        return {
+          monthlyBudgetPaise: DEFAULT_EXPENSE_SETTINGS.monthlyBudgetPaise,
+          categoryBudgetsPaise: { ...DEFAULT_EXPENSE_SETTINGS.categoryBudgetsPaise },
+        };
       }
       return JSON.parse(raw) as ExpenseSettings;
     } catch (err) {
       console.error('Failed to read expense settings from localStorage:', err);
-      return { ...DEFAULT_EXPENSE_SETTINGS };
+      return {
+        monthlyBudgetPaise: DEFAULT_EXPENSE_SETTINGS.monthlyBudgetPaise,
+        categoryBudgetsPaise: { ...DEFAULT_EXPENSE_SETTINGS.categoryBudgetsPaise },
+      };
     }
   }
 

@@ -32,6 +32,7 @@ import { UndoToast } from './components/UndoToast';
 import { FirstRunPanel } from './components/FirstRunPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { CampusCompassBackup } from './lib/dataBackup';
+import { clearAllAppData } from './app/dataManagement';
 import { generateExampleData, hasAnyExampleData, isExampleItem } from './lib/exampleData';
 import { safeStorage } from './lib/storage/safeStorage';
 import { taskRepository as defaultTaskRepo } from './lib/storage/localTaskRepository';
@@ -90,6 +91,7 @@ export default function App() {
     categoryTotals: expenseCategoryTotals,
     categoryWarnings: expenseCategoryWarnings,
     monthExpenses,
+    resetToCurrentMonth: resetExpenseMonth,
     addExpense,
     deleteExpense,
     restoreExpense,
@@ -104,6 +106,7 @@ export default function App() {
     openAssistant,
     closeAssistant,
     settings: assistantSettings,
+    refreshSettings: refreshAssistantSettings,
     updateSettings: updateAssistantSettings,
     inputText: assistantInputText,
     setInputText: setAssistantInputText,
@@ -202,17 +205,16 @@ export default function App() {
   };
 
   const handleClearAllData = async () => {
-    safeStorage.clear();
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.clear();
-      } catch {
-        // Ignore
-      }
-    }
-    await refreshTasks();
-    await refreshProtein();
-    await refreshExpenses();
+    await clearAllAppData({
+      refreshTasks,
+      refreshProtein,
+      refreshExpenses,
+      refreshAssistant: refreshAssistantSettings,
+      resetAuxiliaryState: () => {
+        clearAssistantIntents();
+        resetExpenseMonth();
+      },
+    });
   };
 
   const hasExampleData = useMemo(
