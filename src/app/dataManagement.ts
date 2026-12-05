@@ -8,7 +8,7 @@ import { EXPENSE_SETTINGS_KEY } from '../lib/storage/localExpenseRepository';
 import { AssistantRepository } from '../features/assistant/storage/assistantRepository';
 import { ProteinSettings } from '../features/protein/types/protein';
 import { ExpenseSettings } from '../features/expenses/types/expense';
-import { getInitialTheme, saveStoredTheme, ThemeMode } from '../lib/theme';
+import { applyTheme, getInitialTheme, saveStoredTheme, ThemeMode } from '../lib/theme';
 import { generateExampleData, isExampleItem } from '../lib/exampleData';
 
 const EXAMPLE_SETTINGS_SNAPSHOT_KEY = 'campus_compass_example_settings_snapshot_v1';
@@ -119,6 +119,7 @@ export async function importAppData(
     }
     if (backup.theme) {
       saveStoredTheme(backup.theme);
+      applyTheme(backup.theme);
       params.onRestoreTheme?.(backup.theme);
     }
 
@@ -140,6 +141,7 @@ export async function importAppData(
     for (const exp of previousExpenses) await params.expenseRepo.saveExpense(exp);
     await params.assistantRepo.saveSettings(previousAssistantSettings);
     saveStoredTheme(previousTheme);
+    applyTheme(previousTheme);
     params.onRestoreTheme?.(previousTheme);
 
     await params.refreshTasks();

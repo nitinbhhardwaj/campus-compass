@@ -646,4 +646,89 @@ describe('app data management orchestration', () => {
       },
     });
   });
+
+  it('updates live document theme and React theme state immediately on import without reload', async () => {
+    const assistantRepo = new LocalAssistantRepository();
+    const classes = new Set<string>();
+    const attrs: Record<string, string> = {};
+    const prevDocument = (globalThis as unknown as { document?: unknown }).document;
+
+    (globalThis as unknown as { document: unknown }).document = {
+      documentElement: {
+        classList: {
+          add: (c: string) => classes.add(c),
+          remove: (c: string) => classes.delete(c),
+          contains: (c: string) => classes.has(c),
+        },
+        setAttribute: (k: string, v: string) => {
+          attrs[k] = v;
+        },
+      },
+    };
+
+    try {
+      let liveReactTheme: ThemeMode = 'light';
+      saveStoredTheme('light');
+
+      const darkBackup = createBackupData({
+        tasks: [],
+        proteinEntries: [],
+        proteinSettings: { bodyWeightKg: 70, goalGrams: 112, dietPreference: 'veg' },
+        expenses: [],
+        expenseSettings: { monthlyBudgetPaise: 1500000, categoryBudgetsPaise: {} },
+        theme: 'dark',
+      });
+
+      await importAppData(darkBackup, {
+        taskRepo: taskRepository,
+        proteinRepo: proteinRepository,
+        expenseRepo: expenseRepository,
+        assistantRepo,
+        refreshTasks: async () => {},
+        refreshProtein: async () => {},
+        refreshExpenses: async () => {},
+        onRestoreTheme: (t) => {
+          liveReactTheme = t;
+        },
+      });
+
+      expect(liveReactTheme).toBe('dark');
+      expect(classes.has('dark')).toBe(true);
+      expect(attrs['data-theme']).toBe('dark');
+      expect(getInitialTheme()).toBe('dark');
+
+      const lightBackup = createBackupData({
+        tasks: [],
+        proteinEntries: [],
+        proteinSettings: { bodyWeightKg: 70, goalGrams: 112, dietPreference: 'veg' },
+        expenses: [],
+        expenseSettings: { monthlyBudgetPaise: 1500000, categoryBudgetsPaise: {} },
+        theme: 'light',
+      });
+
+      await importAppData(lightBackup, {
+        taskRepo: taskRepository,
+        proteinRepo: proteinRepository,
+        expenseRepo: expenseRepository,
+        assistantRepo,
+        refreshTasks: async () => {},
+        refreshProtein: async () => {},
+        refreshExpenses: async () => {},
+        onRestoreTheme: (t) => {
+          liveReactTheme = t;
+        },
+      });
+
+      expect(liveReactTheme).toBe('light');
+      expect(classes.has('dark')).toBe(false);
+      expect(attrs['data-theme']).toBe('light');
+      expect(getInitialTheme()).toBe('light');
+    } finally {
+      if (prevDocument === undefined) {
+        delete (globalThis as unknown as { document?: unknown }).document;
+      } else {
+        (globalThis as unknown as { document: unknown }).document = prevDocument;
+      }
+    }
+  });
 });

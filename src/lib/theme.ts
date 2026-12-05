@@ -21,9 +21,10 @@ export function saveStoredTheme(theme: ThemeMode): void {
 export function applyTheme(mode: ThemeMode) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-  const isDark =
-    mode === 'dark' ||
-    (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const prefersDark =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark = mode === 'dark' || (mode === 'system' && prefersDark);
 
   if (isDark) {
     document.documentElement.classList.add('dark');
@@ -50,6 +51,7 @@ export function useTheme() {
   }, [theme]);
 
   const setTheme = (next: ThemeMode) => {
+    applyTheme(next);
     setThemeState(next);
   };
 
