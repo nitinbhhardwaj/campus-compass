@@ -502,4 +502,118 @@ describe('app data management orchestration', () => {
     expect(mockStorage['campus_compass_expense_settings_v1']).toBeUndefined();
     expect(mockStorage['campus_compass_example_settings_snapshot_v1']).toBeUndefined();
   });
+
+  it('removes example settings snapshot on clearAllAppData, discards it on importAppData, and excludes it from exports', async () => {
+    const assistantRepo = new LocalAssistantRepository();
+    const personalProtein = { bodyWeightKg: 78, goalGrams: 130, dietPreference: 'egg' as const };
+    const personalExpense = { monthlyBudgetPaise: 2100000, categoryBudgetsPaise: { food: 700000 } };
+
+    await proteinRepository.saveSettings(personalProtein);
+    await expenseRepository.saveSettings(personalExpense);
+
+    await loadExampleAppData({
+      today: '2026-12-01',
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    expect(mockStorage['campus_compass_example_settings_snapshot_v1']).toBeDefined();
+
+    // Confirm export excludes campus_compass_example_settings_snapshot_v1
+    const exported = createBackupData({
+      tasks: await taskRepository.getTasks(),
+      proteinEntries: await proteinRepository.getEntries(),
+      proteinSettings: await proteinRepository.getSettings(),
+      expenses: await expenseRepository.getExpenses(),
+      expenseSettings: await expenseRepository.getSettings(),
+      assistantSettings: await assistantRepo.getSettings(),
+    });
+    const serialized = JSON.stringify(exported);
+    expect(serialized).not.toContain('campus_compass_example_settings_snapshot_v1');
+    expect('exampleSettingsSnapshot' in exported).toBe(false);
+
+    // 1. clearAllAppData must remove the snapshot key
+    await clearAllAppData({
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+    expect(mockStorage['campus_compass_example_settings_snapshot_v1']).toBeUndefined();
+
+    // 2. Load example data again so snapshot exists, then importAppData with new settings
+    await proteinRepository.saveSettings(personalProtein);
+    await expenseRepository.saveSettings(personalExpense);
+    await loadExampleAppData({
+      today: '2026-12-01',
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+    expect(mockStorage['campus_compass_example_settings_snapshot_v1']).toBeDefined();
+
+    const importedBackup = createBackupData({
+      tasks: [
+        {
+          id: 'example-imported-task',
+          title: 'Imported Example Task',
+          category: 'study',
+          priority: 1,
+          dueDate: '2026-12-02',
+          recurrence: 'none',
+          completed: false,
+          createdAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      proteinEntries: [],
+      proteinSettings: { bodyWeightKg: 60, goalGrams: 96, dietPreference: 'veg' },
+      expenses: [],
+      expenseSettings: { monthlyBudgetPaise: 900000, categoryBudgetsPaise: {} },
+    });
+
+    await importAppData(importedBackup, {
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      assistantRepo,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    // Snapshot must be discarded so later removeExampleAppData cannot revert imported settings
+    expect(mockStorage['campus_compass_example_settings_snapshot_v1']).toBeUndefined();
+
+    await removeExampleAppData({
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    expect(await proteinRepository.getSettings()).toEqual({
+      bodyWeightKg: 60,
+      goalGrams: 96,
+      dietPreference: 'veg',
+    });
+    expect(await expenseRepository.getSettings()).toEqual({
+      monthlyBudgetPaise: 900000,
+      categoryBudgetsPaise: {
+        food: 0,
+        travel: 0,
+        rent: 0,
+        subscriptions: 0,
+        study: 0,
+        other: 0,
+      },
+    });
+  });
 });
