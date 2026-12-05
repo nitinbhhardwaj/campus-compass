@@ -400,8 +400,8 @@ describe('dataBackup pure validation', () => {
     expect(validateBackupFile(JSON.stringify(invalidTheme)).isValid).toBe(false);
   });
 
-  it('rejects a 600g protein entry in backup validation', () => {
-    const overLimitBackup = {
+  it('clamps legacy protein entries over 500g with a visible notice while rejecting non-positive values', () => {
+    const legacyBackup = {
       ...validBackup,
       protein: {
         ...validBackup.protein,
@@ -413,7 +413,28 @@ describe('dataBackup pure validation', () => {
         ],
       },
     };
-    const result = validateBackupFile(JSON.stringify(overLimitBackup));
-    expect(result.isValid).toBe(false);
+    const result = validateBackupFile(JSON.stringify(legacyBackup));
+    expect(result.isValid).toBe(true);
+    if (result.isValid) {
+      expect(result.data.protein.entries[0].grams).toBe(500);
+      expect(result.summary.clampedProteinCount).toBe(1);
+      expect(result.summary.warnings).toEqual([
+        '1 legacy protein entry exceeded 500g and was clamped to 500g.',
+      ]);
+    }
+
+    const zeroProteinBackup = {
+      ...validBackup,
+      protein: {
+        ...validBackup.protein,
+        entries: [
+          {
+            ...validBackup.protein.entries[0],
+            grams: 0,
+          },
+        ],
+      },
+    };
+    expect(validateBackupFile(JSON.stringify(zeroProteinBackup)).isValid).toBe(false);
   });
 });

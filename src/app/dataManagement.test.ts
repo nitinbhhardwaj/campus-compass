@@ -220,27 +220,57 @@ describe('app data management orchestration', () => {
     expect(getInitialTheme()).toBe('dark');
   });
 
-  it('rejects a 600g protein entry consistently across both custom input validation and backup import', async () => {
+  it('enforces 500g cap on new entries while clamping legacy >500g entries with a notice across export -> import round trip', async () => {
     expect(validateProteinEntryInput('Huge Shake', 600).isValid).toBe(false);
     expect(MAX_PROTEIN_ENTRY_GRAMS).toBe(500);
 
-    const backupWith600g = createBackupData({
-      tasks: [],
-      proteinEntries: [
-        {
-          id: 'p-over',
-          date: '2026-12-01',
-          grams: 600,
-          label: 'Huge Shake',
-          createdAt: '2026-12-01T10:00:00.000Z',
-        },
-      ],
-      proteinSettings: { bodyWeightKg: 70, goalGrams: 112, dietPreference: 'veg' },
-      expenses: [],
-      expenseSettings: { monthlyBudgetPaise: 1500000, categoryBudgetsPaise: {} },
+    // Simulate a legacy >500g entry already stored in localStorage prior to the cap
+    const assistantRepo = new LocalAssistantRepository();
+    await proteinRepository.saveEntry({
+      id: 'p-legacy-over',
+      date: '2026-12-01',
+      grams: 650,
+      label: 'Legacy Mass Gainer',
+      createdAt: '2026-12-01T10:00:00.000Z',
     });
 
-    expect(validateBackupFile(JSON.stringify(backupWith600g)).isValid).toBe(false);
+    const exported = createBackupData({
+      tasks: await taskRepository.getTasks(),
+      proteinEntries: await proteinRepository.getEntries(),
+      proteinSettings: await proteinRepository.getSettings(),
+      expenses: await expenseRepository.getExpenses(),
+      expenseSettings: await expenseRepository.getSettings(),
+      assistantSettings: await assistantRepo.getSettings(),
+    });
+    const exportedJson = JSON.stringify(exported);
+
+    const validation = validateBackupFile(exportedJson);
+    expect(validation.isValid).toBe(true);
+    if (validation.isValid) {
+      expect(validation.summary.clampedProteinCount).toBe(1);
+      expect(validation.summary.warnings?.[0]).toContain('clamped to 500g');
+    }
+
+    await clearAllAppData({
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    await importAppData(exportedJson, {
+      taskRepo: taskRepository,
+      proteinRepo: proteinRepository,
+      expenseRepo: expenseRepository,
+      assistantRepo,
+      refreshTasks: async () => {},
+      refreshProtein: async () => {},
+      refreshExpenses: async () => {},
+    });
+
+    const restoredEntries = await proteinRepository.getEntries();
+    expect(restoredEntries).toHaveLength(1);
+    expect(restoredEntries[0].id).toBe('p-legacy-over');
+    expect(restoredEntries[0].grams).toBe(500);
   });
 
   it('leaves existing data completely untouched if import receives malformed JSON or invalid assistant block', async () => {

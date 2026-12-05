@@ -28,6 +28,8 @@ export interface BackupSummary {
   hasProteinSettings: boolean;
   hasExpenseSettings: boolean;
   exportedAt: string;
+  clampedProteinCount?: number;
+  warnings?: string[];
 }
 
 export interface ValidationSuccess {
@@ -228,6 +230,7 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
 
   const proteinIds = new Set<string>();
   const validatedProteinEntries: ProteinEntry[] = [];
+  let clampedProteinCount = 0;
   for (let i = 0; i < parsed.protein.entries.length; i++) {
     const e = parsed.protein.entries[i];
     if (!e || typeof e !== 'object') {
@@ -244,11 +247,16 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     if (!isValidDateString(e.date)) {
       return { isValid: false, error: `Protein entry at index ${i} has invalid date: ${e.date}.` };
     }
-    if (typeof e.grams !== 'number' || !Number.isFinite(e.grams) || e.grams <= 0 || e.grams > MAX_PROTEIN_ENTRY_GRAMS) {
+    if (typeof e.grams !== 'number' || !Number.isFinite(e.grams) || e.grams <= 0) {
       return {
         isValid: false,
-        error: `Protein entry at index ${i} has invalid grams (must be 0-${MAX_PROTEIN_ENTRY_GRAMS}g).`,
+        error: `Protein entry at index ${i} has invalid grams (must be greater than 0).`,
       };
+    }
+    let grams = Number(e.grams);
+    if (grams > MAX_PROTEIN_ENTRY_GRAMS) {
+      grams = MAX_PROTEIN_ENTRY_GRAMS;
+      clampedProteinCount += 1;
     }
     if (typeof e.label !== 'string' || !e.label.trim() || e.label.length > 200) {
       return { isValid: false, error: `Protein entry at index ${i} has invalid label.` };
@@ -260,7 +268,7 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     validatedProteinEntries.push({
       id: String(e.id).trim(),
       date: e.date,
-      grams: Number(e.grams),
+      grams,
       label: String(e.label).trim(),
       createdAt: typeof e.createdAt === 'string' ? e.createdAt : new Date().toISOString(),
     });
@@ -434,6 +442,13 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
     theme: validatedTheme,
   };
 
+  const warnings: string[] = [];
+  if (clampedProteinCount > 0) {
+    warnings.push(
+      `${clampedProteinCount} legacy protein ${clampedProteinCount === 1 ? 'entry' : 'entries'} exceeded ${MAX_PROTEIN_ENTRY_GRAMS}g and ${clampedProteinCount === 1 ? 'was' : 'were'} clamped to ${MAX_PROTEIN_ENTRY_GRAMS}g.`
+    );
+  }
+
   return {
     isValid: true,
     data: cleanData,
@@ -444,6 +459,8 @@ export function validateBackupFile(rawJsonString: string): BackupValidationResul
       hasProteinSettings: true,
       hasExpenseSettings: true,
       exportedAt: parsed.exportedAt,
+      clampedProteinCount,
+      warnings,
     },
   };
 }

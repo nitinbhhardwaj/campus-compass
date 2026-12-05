@@ -132,11 +132,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleConfirmImport = async () => {
     if (!pendingBackup) return;
+    const warnings = importSummary?.warnings || [];
     try {
       setIsImporting(true);
       setImportError(null);
       await onImportData(pendingBackup);
-      setImportSuccess('Data successfully imported and applied.');
+      setImportSuccess(
+        warnings.length > 0
+          ? `Data successfully imported and applied. Notice: ${warnings.join(' ')}`
+          : 'Data successfully imported and applied.'
+      );
       setImportSummary(null);
       setPendingBackup(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -242,6 +247,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <li>Expenses: {importSummary.expenseCount}</li>
                 <li>Exported: {formatShortDate(importSummary.exportedAt)}</li>
               </ul>
+              {importSummary.warnings && importSummary.warnings.length > 0 && (
+                <div className="warn" role="status" style={{ margin: '0 0 10px 0', fontSize: '12.5px' }}>
+                  {importSummary.warnings.join(' ')}
+                </div>
+              )}
               <p style={{ margin: '0 0 10px 0', color: 'var(--danger)', fontWeight: 600 }}>
                 This action will replace your current data with the contents of the backup.
               </p>
